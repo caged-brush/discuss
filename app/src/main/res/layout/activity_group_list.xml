@@ -5,20 +5,20 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="@dimen/screen_padding"
-        android:text="@string/group_chats"
-        android:textAppearance="@style/TextAppearance.Discuss.Heading" />
-
     <com.google.android.material.button.MaterialButton
         android:id="@+id/newGroup"
-        android:layout_width="wrap_content"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/screen_padding"
-        android:layout_marginBottom="8dp"
-        android:text="@string/new_group" />
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:text="@string/new_local_group" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/openSyncedGroups"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:text="@string/cloud_groups" />
 
     <ListView
         android:id="@+id/groupsList"
@@ -32,9 +32,8 @@
 
     <TextView
         android:id="@+id/groupsEmpty"
+        style="@style/Widget.Discuss.Empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="@dimen/screen_padding"
-        android:text="@string/no_groups"
-        android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
+        android:text="@string/no_groups" />
 </LinearLayout>

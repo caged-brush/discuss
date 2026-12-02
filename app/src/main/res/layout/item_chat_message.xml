@@ -43,17 +43,46 @@
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
 
-        <TextView
-            android:id="@+id/tvMessage"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxWidth="240dp"
-            android:minHeight="48dp"
-            android:gravity="center_vertical"
-            android:padding="14dp"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="15sp"
-            tools:text="Contact's message" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxWidth="240dp"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="15sp"
+                tools:text="Contact's message" />
+
+            <LinearLayout
+                android:id="@+id/articleActions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="8dp"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openSharedArticle"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/open_article" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/discussSharedArticle"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/discuss_article" />
+            </LinearLayout>
+        </LinearLayout>
 
     </com.google.android.material.card.MaterialCardView>
 

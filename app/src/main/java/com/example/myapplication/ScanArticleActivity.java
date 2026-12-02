@@ -1,0 +1,198 @@
+package com.example.myapplication;
+
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Bundle;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.FileProvider;
+
+import com.google.firebase.database.DatabaseReference;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Map;
+
+public class ScanArticleActivity extends CloudActivity {
+    private SharedPreferences draft;
+    private EditText title;
+    private EditText articleText;
+    private TextView status;
+    private TextRecognizer recognizer;
+    private Uri cameraPhoto;
+    private boolean recognizing;
+
+    private final ActivityResultLauncher<Uri> camera = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(), success -> {
+                Uri photo = cameraPhoto;
+                cameraPhoto = null;
+                if (success && photo != null) recognize(photo, true);
+                else if (photo != null) getContentResolver().delete(photo, null, null);
+            });
+    private final ActivityResultLauncher<String> imagePicker = registerForActivityResult(
+            new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) recognize(uri, false);
+            });
+    private final ActivityResultLauncher<Intent> groupPicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    DatabaseReference room = CloudGroups.room(result.getData());
+                    if (room != null) share(room);
+                }
+            });
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (isFinishing()) return;
+        ScreenLayout.showPage(this, R.layout.activity_scan_article, getString(R.string.scan_article));
+        title = findViewById(R.id.scanTitle);
+        articleText = findViewById(R.id.scanText);
+        status = findViewById(R.id.scanStatus);
+        draft = getSharedPreferences("scan_draft_" + currentUid, MODE_PRIVATE);
+        title.setText(draft.getString("title", ""));
+        articleText.setText(draft.getString("text", ""));
+        if (state != null && state.getString("cameraPhoto") != null) {
+            cameraPhoto = Uri.parse(state.getString("cameraPhoto"));
+        }
+        findViewById(R.id.scanCamera).setOnClickListener(view -> takePhoto());
+        findViewById(R.id.scanImport).setOnClickListener(view -> {
+            try {
+                imagePicker.launch("image/*");
+            } catch (ActivityNotFoundException exception) {
+                status.setText(R.string.scan_photo_failed);
+            }
+        });
+        findViewById(R.id.scanShare).setOnClickListener(view -> {
+            if (!validDraft()) return;
+            DatabaseReference room = CloudGroups.room(getIntent());
+            if (room != null) share(room);
+            else groupPicker.launch(new Intent(this, CloudGroupsActivity.class)
+                    .putExtra(CloudGroupsActivity.PICK_GROUP, true));
+        });
+        findViewById(R.id.scanClear).setOnClickListener(view ->
+                new MaterialAlertDialogBuilder(this).setMessage(R.string.scan_clear_confirm)
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .setPositiveButton(R.string.action_done, (dialog, choice) -> {
+                            title.setText("");
+                            articleText.setText("");
+                            status.setText(R.string.scan_help);
+                            saveDraft();
+                        }).show());
+    }
+
+    private void takePhoto() {
+        try {
+            File folder = new File(getCacheDir(), "article-photos");
+            if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Unable to create photo folder");
+            File file = File.createTempFile("article-", ".jpg", folder);
+            cameraPhoto = FileProvider.getUriForFile(this, getPackageName() + ".photos", file);
+            camera.launch(cameraPhoto);
+        } catch (IOException | ActivityNotFoundException exception) {
+            if (cameraPhoto != null) getContentResolver().delete(cameraPhoto, null, null);
+            cameraPhoto = null;
+            status.setText(R.string.scan_photo_failed);
+        }
+    }
+
+    private void recognize(Uri uri, boolean removePhoto) {
+        status.setText(R.string.scan_running);
+        setRecognizing(true);
+        try {
+            if (recognizer == null) recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+            recognizer.process(InputImage.fromFilePath(this, uri)).addOnCompleteListener(task -> {
+                if (removePhoto) getContentResolver().delete(uri, null, null);
+                if (isDestroyed() || isFinishing()) return;
+                setRecognizing(false);
+                if (!task.isSuccessful() || task.getResult().getText().trim().isEmpty()) {
+                    status.setText(R.string.scan_text_failed);
+                    return;
+                }
+                String text = task.getResult().getText().trim();
+                int remaining = CloudGroups.ARTICLE_LIMIT - articleText.length();
+                if (text.length() + (articleText.length() == 0 ? 0 : 2) > remaining) {
+                    status.setText(R.string.scan_text_limit);
+                    return;
+                }
+                if (title.length() == 0) {
+                    String firstLine = text.split("\\R", 2)[0];
+                    title.setText(firstLine.substring(0, Math.min(firstLine.length(), CloudGroups.TITLE_LIMIT)));
+                }
+                if (articleText.length() != 0) articleText.append("\n\n");
+                articleText.append(text);
+                status.setText(R.string.scan_review);
+                saveDraft();
+            });
+        } catch (IOException exception) {
+            if (removePhoto) getContentResolver().delete(uri, null, null);
+            setRecognizing(false);
+            status.setText(R.string.scan_photo_failed);
+        }
+    }
+
+    private void setRecognizing(boolean active) {
+        recognizing = active;
+        findViewById(R.id.scanProgress).setVisibility(active ? android.view.View.VISIBLE : android.view.View.GONE);
+        findViewById(R.id.scanCamera).setEnabled(!active);
+        findViewById(R.id.scanImport).setEnabled(!active);
+        findViewById(R.id.scanShare).setEnabled(!active);
+        findViewById(R.id.scanClear).setEnabled(!active);
+    }
+
+    private boolean validDraft() {
+        if (recognizing) return false;
+        if (title.getText().toString().trim().isEmpty()) {
+            title.setError(getString(R.string.cloud_required));
+            return false;
+        }
+        if (articleText.getText().toString().trim().isEmpty()) {
+            articleText.setError(getString(R.string.cloud_required));
+            return false;
+        }
+        return true;
+    }
+
+    private void share(DatabaseReference room) {
+        if (!validDraft()) return;
+        Map<String, Object> value = CloudGroups.entry(currentUid, articleText.getText().toString().trim());
+        value.put("title", title.getText().toString().trim());
+        DatabaseReference article = room.child("articles").push();
+        article.setValue(value, this::writeResult);
+        startActivity(CloudGroups.address(new Intent(this, ScannedArticleActivity.class), room)
+                .putExtra(CloudGroups.ARTICLE, article.getKey()));
+        finish();
+    }
+
+    @Override
+    protected void onPause() {
+        if (draft != null) saveDraft();
+        super.onPause();
+    }
+
+    private void saveDraft() {
+        draft.edit().putString("title", title.getText().toString())
+                .putString("text", articleText.getText().toString()).apply();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        if (cameraPhoto != null) state.putString("cameraPhoto", cameraPhoto.toString());
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (recognizer != null) recognizer.close();
+        super.onDestroy();
+    }
+}

@@ -12,7 +12,14 @@
         android:paddingHorizontal="@dimen/screen_padding"
         android:paddingTop="12dp"
         android:paddingBottom="8dp"
-        android:textAppearance="?attr/textAppearanceTitleLarge" />
+        android:textAppearance="@style/TextAppearance.Discuss.Headline" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/shareToGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:text="@string/share_to_group" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -25,16 +32,50 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/shareArticle"
             style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
             android:text="@string/share_article" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/saveToLib"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/save_article" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/articleFeedback"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:contentDescription="@string/news_feedback"
+            android:text="@string/article_feedback_short" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/articleBrowserFallback"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/screen_padding"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/article_browser_hint"
+            android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/openInBrowser"
+            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/save_article" />
+            android:text="@string/article_open_in_browser" />
     </LinearLayout>
 
     <WebView

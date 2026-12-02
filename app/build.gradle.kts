@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     id("com.google.gms.google-services")
 }
+
+val newsApiKey = providers.gradleProperty("DISCUSS_NEWS_API_KEY")
+    .orElse(providers.environmentVariable("DISCUSS_NEWS_API_KEY"))
+    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map { contents ->
+        Properties().apply { load(contents.reader()) }.getProperty("DISCUSS_NEWS_API_KEY", "")
+    })
+    .getOrElse("")
+val escapedNewsApiKey = newsApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "com.example.myapplication"
@@ -17,6 +27,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "NEWS_API_KEY", "\"$escapedNewsApiKey\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
@@ -38,6 +53,7 @@ dependencies {
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.database)
     implementation(libs.firebase.auth)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.lifecycle.livedata)
 

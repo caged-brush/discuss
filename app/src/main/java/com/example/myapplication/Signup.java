@@ -13,30 +13,42 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
 public class Signup extends AppCompatActivity {
 
     private static final String TAG = "SIGNUP";
+    private static final int MIN_PASSWORD_LENGTH = 8;
+    private static final Pattern UPPERCASE = Pattern.compile("[A-Z]");
+    private static final Pattern LOWERCASE = Pattern.compile("[a-z]");
+    private static final Pattern DIGIT = Pattern.compile("[0-9]");
+    private static final Pattern SYMBOL = Pattern.compile("[\\p{P}\\p{S}]");
 
     private FirebaseAuth auth;
     private EditText usernameT, emailT, passwordT;
+    private TextInputLayout passwordField;
     private Button signupButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_sign_in);
-        ScreenInsets.apply(findViewById(R.id.main));
+        ScreenLayout.showPage(this, R.layout.activity_sign_in, null);
 
         auth = FirebaseAuth.getInstance();
 
         usernameT = findViewById(R.id.signUp_username);
         emailT = findViewById(R.id.signup_email);
         passwordT = findViewById(R.id.signup_password);
+        passwordField = findViewById(R.id.signup_password_field);
+        passwordField.setHelperText(getString(R.string.signup_password_requirements, MIN_PASSWORD_LENGTH));
         signupButton = findViewById(R.id.signup_button);
 
         TextView loginLink =
@@ -45,7 +57,8 @@ public class Signup extends AppCompatActivity {
         signupButton.setOnClickListener(v -> signupUser());
 
         loginLink.setOnClickListener(v -> {
-            startActivity(new Intent(Signup.this, Login.class));
+            startActivity(new Intent(Signup.this, Login.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             finish();
         });
     }
@@ -71,13 +84,13 @@ public class Signup extends AppCompatActivity {
             return;
         }
 
-        if (password.length() < 6) {
-            passwordT.setError(
-                    getString(R.string.short_password)
-            );
+        List<String> missing = missingPasswordRequirements(password);
+        if (!missing.isEmpty()) {
+            passwordField.setError(getString(R.string.signup_password_missing, String.join(", ", missing)));
             passwordT.requestFocus();
             return;
         }
+        passwordField.setError(null);
 
         signupButton.setEnabled(false);
         signupButton.setText(getString(R.string.signup_in_progress));
@@ -143,10 +156,22 @@ public class Signup extends AppCompatActivity {
                 });
     }
 
+    private List<String> missingPasswordRequirements(String password) {
+        List<String> missing = new ArrayList<>();
+        if (password.codePointCount(0, password.length()) < MIN_PASSWORD_LENGTH) {
+            missing.add(getString(R.string.signup_password_length, MIN_PASSWORD_LENGTH));
+        }
+        if (!UPPERCASE.matcher(password).find()) missing.add(getString(R.string.signup_password_uppercase));
+        if (!LOWERCASE.matcher(password).find()) missing.add(getString(R.string.signup_password_lowercase));
+        if (!DIGIT.matcher(password).find()) missing.add(getString(R.string.signup_password_digit));
+        if (!SYMBOL.matcher(password).find()) missing.add(getString(R.string.signup_password_symbol));
+        return missing;
+    }
+
     private void openArticleBrowse() {
         Intent intent =
                 new Intent(Signup.this, ArticleBrowse.class);
-        startActivity(intent);
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
 }

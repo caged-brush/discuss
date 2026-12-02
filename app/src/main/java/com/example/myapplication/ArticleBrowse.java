@@ -9,59 +9,71 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.firebase.auth.FirebaseAuth;
+
+import java.util.Set;
 
 public class ArticleBrowse extends SignedInActivity {
+    private NewsRecommendations recommendations;
+    private ArticleBrowseRecyclerAdapter adapter;
+    private News_Fetcher news;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (isFinishing()) return;
-        setContentView(R.layout.activity_article_browse);
+        ScreenLayout.showTab(this, R.layout.activity_article_browse, R.id.navNews);
 
         RecyclerView recycler = findViewById(R.id.article_browse_recycler);
-        ArticleBrowseRecyclerAdapter adapter = new ArticleBrowseRecyclerAdapter();
+        adapter = new ArticleBrowseRecyclerAdapter();
         recycler.setAdapter(adapter);
+        recommendations = new NewsRecommendations(this, currentUid);
 
         TextView status = findViewById(R.id.articleStatus);
-        News_Fetcher news = new ViewModelProvider(this).get(News_Fetcher.class);
-        news.getArticles().observe(this, articles -> {
-            adapter.submitList(articles);
-            status.setText(getString(R.string.no_articles));
-            status.setVisibility(articles.isEmpty() ? View.VISIBLE : View.GONE);
-        });
-        news.getError().observe(this, error -> {
-            if (Boolean.TRUE.equals(error)) {
-                status.setText(getString(R.string.article_load_error));
-                status.setVisibility(View.VISIBLE);
-            }
+        news = new ViewModelProvider(this).get(News_Fetcher.class);
+        TextView refresh = findViewById(R.id.article_browse_refresh_button);
+        View progress = findViewById(R.id.newsProgress);
+        news.getFeed().observe(this, feed -> {
+            updateRanking();
+            progress.setVisibility(feed.loading ? View.VISIBLE : View.GONE);
+            refresh.setEnabled(!feed.loading);
+            refresh.setText(feed.failed ? R.string.action_retry : R.string.refresh_articles);
+            status.setText(feed.failed ? R.string.article_load_error : R.string.no_articles);
+            status.setVisibility(feed.failed || (!feed.loading && feed.articles.isEmpty())
+                    ? View.VISIBLE : View.GONE);
         });
 
-        findViewById(R.id.article_browse_refresh_button).setOnClickListener(view -> fetchArticles(news, status));
-        if (savedInstanceState == null) fetchArticles(news, status);
-
-        findViewById(R.id.openContacts).setOnClickListener(view ->
-                startActivity(new Intent(this, ContactActivity.class)));
-        findViewById(R.id.openGroups).setOnClickListener(view ->
-                startActivity(new Intent(this, GroupListActivity.class)));
-        findViewById(R.id.accountMenu).setOnClickListener(view ->
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(getString(R.string.account_title))
-                        .setItems(new String[]{getString(R.string.my_profile), getString(R.string.sign_out)}, (dialog, item) -> {
-                            if (item == 0) startActivity(new Intent(this, ProfileActivity.class));
-                            else signOut();
-                        })
-                        .show());
+        refresh.setOnClickListener(view -> news.fetchArticles(NewsRecommendations.QUERY));
+        findViewById(R.id.newsInterests).setOnClickListener(view -> chooseInterests());
+        findViewById(R.id.scanPrintedArticle).setOnClickListener(view ->
+                startActivity(new Intent(this, ScanArticleActivity.class)));
+        if (news.getFeed().getValue() == null) news.fetchArticles(NewsRecommendations.QUERY);
     }
 
-    private void fetchArticles(News_Fetcher news, TextView status) {
-        status.setText(getString(R.string.loading_articles));
-        status.setVisibility(View.VISIBLE);
-        news.fetchArticles("economics + europe");
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!isFinishing()) updateRanking();
     }
 
-    private void signOut() {
-        FirebaseAuth.getInstance().signOut();
-        startActivity(new Intent(this, WelcomePage.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+    private void chooseInterests() {
+        String[] topics = NewsRecommendations.TOPICS;
+        Set<String> interests = recommendations.interests();
+        boolean[] selected = new boolean[topics.length];
+        for (int index = 0; index < topics.length; index++) selected[index] = interests.contains(topics[index]);
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.news_interests)
+                .setMultiChoiceItems(topics, selected, (dialog, index, enabled) -> {
+                    if (enabled) interests.add(topics[index]);
+                    else interests.remove(topics[index]);
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_done, (dialog, choice) -> {
+                    recommendations.setInterests(interests);
+                    updateRanking();
+                }).show();
+    }
+
+    private void updateRanking() {
+        News_Fetcher.Feed feed = news.getFeed().getValue();
+        if (feed != null) adapter.submitList(recommendations.rank(feed.articles));
     }
 }

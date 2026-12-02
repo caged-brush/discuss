@@ -16,11 +16,13 @@ public class GroupListActivity extends SignedInActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (isFinishing()) return;
-        setContentView(R.layout.activity_group_list);
+        ScreenLayout.showTab(this, R.layout.activity_group_list, R.id.navGroups);
         groupsView = findViewById(R.id.groupsList);
         groupsView.setEmptyView(findViewById(R.id.groupsEmpty));
         findViewById(R.id.newGroup).setOnClickListener(view ->
                 startActivity(new Intent(this, CreateGroupChat.class)));
+        findViewById(R.id.openSyncedGroups).setOnClickListener(view ->
+                startActivity(new Intent(this, CloudGroupsActivity.class)));
     }
 
     @Override

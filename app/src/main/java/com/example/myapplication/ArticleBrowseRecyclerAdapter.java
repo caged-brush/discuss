@@ -1,5 +1,6 @@
 package com.example.myapplication;
 
+import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -26,7 +27,8 @@ final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBro
             public boolean areContentsTheSame(@NonNull Article oldItem, @NonNull Article newItem) {
                 return Objects.equals(oldItem.getTitle(), newItem.getTitle())
                         && Objects.equals(oldItem.getDescription(), newItem.getDescription())
-                        && Objects.equals(oldItem.getAuthor(), newItem.getAuthor());
+                        && Objects.equals(oldItem.getAuthor(), newItem.getAuthor())
+                        && Objects.equals(sourceLabel(oldItem), sourceLabel(newItem));
             }
         });
     }
@@ -43,6 +45,7 @@ final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBro
         Article article = getItem(position);
         String title = article.getTitle();
         String description = article.getDescription();
+        holder.source.setText(sourceLabel(article));
         holder.title.setText(title == null || title.trim().isEmpty() ? article.getUrl() : title);
         holder.description.setText(description);
         holder.description.setVisibility(description == null || description.trim().isEmpty()
@@ -51,12 +54,19 @@ final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBro
                 view.getContext(), title, article.getUrl(), article.getAuthor(), description)));
     }
 
+    private static String sourceLabel(Article article) {
+        String name = article.getSource() == null ? null : article.getSource().getName();
+        return name == null || name.trim().isEmpty() ? Uri.parse(article.getUrl()).getHost() : name.trim();
+    }
+
     static final class ArticleHolder extends RecyclerView.ViewHolder {
+        final TextView source;
         final TextView title;
         final TextView description;
 
         ArticleHolder(View view) {
             super(view);
+            source = view.findViewById(R.id.newsSource);
             title = view.findViewById(R.id.article_browse_recycler_article_title);
             description = view.findViewById(R.id.article_browse_recycler_thumbnail_text);
         }

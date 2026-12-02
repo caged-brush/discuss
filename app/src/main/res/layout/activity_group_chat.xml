@@ -8,32 +8,20 @@
     android:layout_height="match_parent"
     tools:context=".GroupChatActivity">
 
-    <!-- Chat title -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/chatHeader"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/chatHeaderAction"
+        style="?attr/materialButtonOutlinedStyle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginTop="8dp"
-        app:cardBackgroundColor="?attr/colorSurfaceContainer"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <TextView
-            android:id="@+id/tvChatTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:padding="12dp"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textAppearance="?attr/textAppearanceTitleLarge" />
-
-    </com.google.android.material.card.MaterialCardView>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Messages -->
     <androidx.recyclerview.widget.RecyclerView
@@ -50,17 +38,19 @@
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/chatHeader"
+        app:layout_constraintTop_toBottomOf="@id/chatHeaderAction"
         app:layout_constraintBottom_toTopOf="@id/messageComposer"
         tools:itemCount="4"
         tools:listitem="@layout/item_chat_message" />
 
     <TextView
         android:id="@+id/chatEmpty"
-        android:layout_width="wrap_content"
+        style="@style/Widget.Discuss.Empty"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:text="@string/no_messages"
-        android:textAppearance="@style/TextAppearance.Discuss.Supporting"
+        app:layout_constraintBottom_toBottomOf="@id/rvChatMessages"
+        app:layout_constraintEnd_toEndOf="@id/rvChatMessages"
         app:layout_constraintStart_toStartOf="@id/rvChatMessages"
         app:layout_constraintTop_toTopOf="@id/rvChatMessages" />
 

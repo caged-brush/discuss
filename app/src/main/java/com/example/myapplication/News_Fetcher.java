@@ -12,26 +12,41 @@ import com.kwabenaberko.newsapilib.models.request.EverythingRequest;
 import com.kwabenaberko.newsapilib.models.response.ArticleResponse;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class News_Fetcher extends ViewModel {
     private final String TAG = "NEWS_FETCHER";
-    private final String API_KEY = "de7b5e27076d48329b616ffbf816543e";
-    private final NewsApiClient newsApiClient = new NewsApiClient(API_KEY);
+    private final NewsApiClient newsApiClient = BuildConfig.NEWS_API_KEY.isEmpty()
+            ? null : new NewsApiClient(BuildConfig.NEWS_API_KEY);
 
-    // 1. Private, writable holder for the data
-    private final MutableLiveData<ArrayList<Article>> articles = new MutableLiveData<>();
-    private final MutableLiveData<Boolean> error = new MutableLiveData<>();
+    static final class Feed {
+        final List<Article> articles;
+        final boolean loading;
+        final boolean failed;
 
-    // 2. Public, read-only view for the UI
-    public LiveData<ArrayList<Article>> getArticles() { return articles; }
-    public LiveData<Boolean> getError() { return error; }
-
-    public News_Fetcher() {
-
+        Feed(List<Article> articles, boolean loading, boolean failed) {
+            this.articles = articles;
+            this.loading = loading;
+            this.failed = failed;
+        }
     }
 
+    private final MutableLiveData<Feed> feed = new MutableLiveData<>();
+
+    LiveData<Feed> getFeed() { return feed; }
+
     public void fetchArticles(String query) {
-        error.setValue(null);
+        Feed previous = feed.getValue();
+        if (previous != null && previous.loading) return;
+        List<Article> cached = previous == null ? Collections.emptyList() : previous.articles;
+        if (newsApiClient == null) {
+            feed.setValue(new Feed(cached, false, true));
+            return;
+        }
+        feed.setValue(new Feed(cached, true, false));
         newsApiClient.getEverything(
                 new EverythingRequest.Builder()
                         .q(query)
@@ -42,22 +57,24 @@ public class News_Fetcher extends ViewModel {
                     @Override
                     public void onSuccess(ArticleResponse response) {
                         if (response == null || response.getArticles() == null) {
-                            error.postValue(true);
+                            feed.postValue(new Feed(cached, false, true));
                             return;
                         }
                         ArrayList<Article> validArticles = new ArrayList<>();
+                        Set<String> urls = new HashSet<>();
                         for (Article article : response.getArticles()) {
-                            if (article != null && ArticleView.isArticleUrl(article.getUrl())) {
+                            if (article != null && ArticleView.isArticleUrl(article.getUrl())
+                                    && urls.add(article.getUrl())) {
                                 validArticles.add(article);
                             }
                         }
-                        articles.postValue(validArticles);
+                        feed.postValue(new Feed(validArticles, false, false));
                     }
 
                     @Override
                     public void onFailure(Throwable e) {
                         Log.d(TAG, "news api failure", e);
-                        error.postValue(true);
+                        feed.postValue(new Feed(cached, false, true));
                     }
                 });
     }

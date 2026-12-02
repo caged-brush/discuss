@@ -23,7 +23,7 @@ public class ContactActivity extends SignedInActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (isFinishing()) return;
-        setContentView(R.layout.activity_contact);
+        ScreenLayout.showTab(this, R.layout.activity_contact, R.id.navContacts);
         contactsView = findViewById(R.id.rvContacts);
         emptyView = findViewById(R.id.contactsEmpty);
         findViewById(R.id.btnTopAddContact).setOnClickListener(view -> showAddContactDialog());
