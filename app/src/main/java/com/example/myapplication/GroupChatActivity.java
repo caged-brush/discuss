@@ -58,6 +58,7 @@ public class GroupChatActivity extends SignedInActivity {
             sharedArticles.setOnClickListener(view ->
                     startActivity(new Intent(this, SharedArticlesActivity.class).putExtra(EXTRA_GROUP_ID, groupId)));
             sharedArticles.setVisibility(View.VISIBLE);
+            showScannedArticlesLink();
         }
         findViewById(R.id.btnSendMessage).setOnClickListener(view -> {
             try {
@@ -84,6 +85,17 @@ public class GroupChatActivity extends SignedInActivity {
             return;
         }
         loadMessages();
+    }
+
+    /** Articles scanned and shared from this group live in its synced room; link to it once there is one. */
+    private void showScannedArticlesLink() {
+        String roomId = CloudGroups.linkedRoom(this, currentUid, groupId);
+        if (roomId == null) return;
+        View link = findViewById(R.id.chatScannedAction);
+        link.setOnClickListener(view -> startActivity(CloudGroups.address(
+                new Intent(this, CloudGroupActivity.class),
+                CloudGroups.root().child("syncedGroups").child(currentUid).child(roomId))));
+        link.setVisibility(View.VISIBLE);
     }
 
     private boolean showDiscussionArticle() {

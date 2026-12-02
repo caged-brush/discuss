@@ -23,6 +23,10 @@ public class CloudGroupActivity extends CloudActivity {
     private DataSnapshot passageAnnotation;
     private final List<String> articleIds = new ArrayList<>();
     private final List<String> articleTitles = new ArrayList<>();
+    private final List<DataSnapshot> chatMessages = new ArrayList<>();
+    private final List<DataSnapshot> chatArticles = new ArrayList<>();
+    private final List<Shown> shown = new ArrayList<>();
+    private ArrayAdapter<String> chatAdapter;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -69,29 +73,72 @@ public class CloudGroupActivity extends CloudActivity {
         TextView empty = findViewById(R.id.cloudMessagesEmpty);
         empty.setText(discussion ? R.string.discussion_empty : R.string.no_messages);
         list.setEmptyView(empty);
-        List<DataSnapshot> entries = new ArrayList<>();
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_cloud_message);
-        list.setAdapter(adapter);
+        chatAdapter = new ArrayAdapter<>(this, R.layout.item_cloud_message);
+        list.setAdapter(chatAdapter);
         watch(messages.orderByKey(), snapshot -> {
-            entries.clear();
-            List<String> labels = new ArrayList<>();
-            for (DataSnapshot entry : snapshot.getChildren()) {
-                entries.add(entry);
-                labels.add(getString(R.string.cloud_message_display, sender(entry),
-                        entry.child("text").getValue(String.class)));
+            chatMessages.clear();
+            for (DataSnapshot entry : snapshot.getChildren()) chatMessages.add(entry);
+            renderChat();
+        });
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            Shown item = shown.get(position);
+            if (item.article) {
+                startActivity(CloudGroups.address(new Intent(this, ScannedArticleActivity.class), room)
+                        .putExtra(CloudGroups.ARTICLE, item.snapshot.getKey()));
             }
-            adapter.setNotifyOnChange(false);
-            adapter.clear();
-            adapter.addAll(labels);
-            adapter.notifyDataSetChanged();
         });
         list.setOnItemLongClickListener((parent, view, position, id) -> {
-            DataSnapshot entry = entries.get(position);
-            if (!currentUid.equals(entry.child("author").getValue(String.class))) return false;
+            DataSnapshot entry = shown.get(position).snapshot;
+            if (shown.get(position).article
+                    || !currentUid.equals(entry.child("author").getValue(String.class))) return false;
             askText(R.string.cloud_edit_message, CloudGroups.NOTE_LIMIT, entry.child("text").getValue(String.class),
                     text -> entry.getRef().child("text").setValue(text, this::writeResult));
             return true;
         });
+    }
+
+    /** One row of the chat: a message, or a scanned article shared into the group. */
+    private static final class Shown {
+        final DataSnapshot snapshot;
+        final boolean article;
+        final long time;
+
+        Shown(DataSnapshot snapshot, boolean article) {
+            this.snapshot = snapshot;
+            this.article = article;
+            Long created = snapshot.child("createdAt").getValue(Long.class);
+            this.time = created == null ? Long.MAX_VALUE : created;
+        }
+    }
+
+    /** Messages and shared articles in one timeline, so a shared article shows up where it was shared. */
+    private void renderChat() {
+        shown.clear();
+        for (DataSnapshot message : chatMessages) shown.add(new Shown(message, false));
+        for (DataSnapshot article : chatArticles) shown.add(new Shown(article, true));
+        java.util.Collections.sort(shown, (a, b) -> Long.compare(a.time, b.time));
+        List<String> labels = new ArrayList<>();
+        for (Shown item : shown) {
+            DataSnapshot entry = item.snapshot;
+            if (item.article) {
+                labels.add(getString(R.string.cloud_article_card, sender(entry),
+                        entry.child("title").getValue(String.class),
+                        excerpt(entry.child("text").getValue(String.class))));
+            } else {
+                labels.add(getString(R.string.cloud_message_display, sender(entry),
+                        entry.child("text").getValue(String.class)));
+            }
+        }
+        chatAdapter.setNotifyOnChange(false);
+        chatAdapter.clear();
+        chatAdapter.addAll(labels);
+        chatAdapter.notifyDataSetChanged();
+    }
+
+    private static String excerpt(String text) {
+        if (text == null) return "";
+        String flat = text.replaceAll("\\s+", " ").trim();
+        return flat.length() > 160 ? flat.substring(0, 160) + "…" : flat;
     }
 
     private void renderPassage(TextView note) {
@@ -108,6 +155,27 @@ public class CloudGroupActivity extends CloudActivity {
         note.setText(getString(R.string.cloud_discussion_context, quote, text));
     }
 
+    private void invite(java.util.Collection<String> uids) {
+        if (roomName == null) return;
+        CloudGroups.addMembers(currentUid, room.getKey(), roomName, uids, (error, reference) -> {
+            writeResult(error, reference);
+            if (error == null && !isDestroyed() && !isFinishing()) {
+                showMessage(getString(R.string.cloud_invited));
+            }
+        });
+    }
+
+    /** For someone who is not a contact yet: paste their user ID. */
+    private void inviteByUid() {
+        askText(R.string.cloud_invite_uid, 128, "", uid -> {
+            if (!CloudGroups.validKey(uid)) {
+                showMessage(getString(R.string.cloud_invalid_uid));
+                return;
+            }
+            invite(java.util.Collections.singletonList(uid));
+        });
+    }
+
     private void setUpGroupActions() {
         findViewById(R.id.cloudGroupActions).setVisibility(View.VISIBLE);
         MaterialToolbar toolbar = findViewById(R.id.screenToolbar);
@@ -118,32 +186,25 @@ public class CloudGroupActivity extends CloudActivity {
             if (roomName != null) toolbar.setTitle(roomName);
             invite.setVisibility(owner && roomName != null ? View.VISIBLE : View.GONE);
         });
-        invite.setOnClickListener(view -> askText(R.string.cloud_invite_uid, 128, "", uid -> {
-            if (!CloudGroups.validKey(uid)) {
-                showMessage(getString(R.string.cloud_invalid_uid));
-                return;
-            }
-            if (roomName != null) CloudGroups.directory(uid).child(currentUid).child(room.getKey())
-                    .setValue(roomName, (error, reference) -> {
-                        writeResult(error, reference);
-                        if (error == null && !isDestroyed() && !isFinishing()) {
-                            showMessage(getString(R.string.cloud_invited));
-                        }
-                    });
-        }));
+        invite.setOnClickListener(view -> FriendPicker.show(this, db, currentUid, R.string.cloud_invite, false,
+                R.string.cloud_invite, R.string.cloud_enter_uid, this::inviteByUid,
+                (ignored, friends) -> invite(friends)));
         findViewById(R.id.cloudScan).setOnClickListener(view ->
                 startActivity(CloudGroups.address(new Intent(this, ScanArticleActivity.class), room)));
         watch(room.child("articles"), snapshot -> {
             articleIds.clear();
             articleTitles.clear();
+            chatArticles.clear();
             for (DataSnapshot article : snapshot.getChildren()) {
                 String title = article.child("title").getValue(String.class);
                 if (title == null) continue;
+                chatArticles.add(article);
                 articleIds.add(article.getKey());
                 articleTitles.add(title);
             }
             java.util.Collections.reverse(articleIds);
             java.util.Collections.reverse(articleTitles);
+            renderChat();
         });
         findViewById(R.id.cloudScannedArticles).setOnClickListener(view -> {
             if (articleIds.isEmpty()) {

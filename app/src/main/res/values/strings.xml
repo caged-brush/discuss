@@ -6,11 +6,16 @@
     <string name="cloud_access_failed">Sync failed: %1$s</string>
     <string name="cloud_required">Enter a value.</string>
     <string name="cloud_member">Member %1$s</string>
+    <string name="cloud_article_card">📄 %1$s shared a scanned article\n%2$s\n%3$s\nTap to read and annotate</string>
     <string name="cloud_message_display">%1$s\n%2$s</string>
     <string name="cloud_your_id">Copy my user ID</string>
     <string name="cloud_uid_copied">User ID copied.</string>
     <string name="cloud_no_groups">Create a synced group or ask its owner to invite your user ID.</string>
     <string name="cloud_invite">Invite member</string>
+    <string name="cloud_new_group">New synced group</string>
+    <string name="cloud_enter_uid">Enter user ID</string>
+    <string name="cloud_pick_one">Pick at least one contact.</string>
+    <string name="cloud_local_group">%1$s · local group</string>
     <string name="cloud_invite_uid">Enter the member’s user ID</string>
     <string name="cloud_invalid_uid">Enter a valid user ID.</string>
     <string name="cloud_invited">Invitation synced.</string>
@@ -193,5 +198,48 @@
     <plurals name="rating_stars">
         <item quantity="one">%d star</item>
         <item quantity="other">%d stars</item>
+    </plurals>
+
+    <!-- AI digest -->
+    <string name="digest_title">AI digest</string>
+    <string name="digest_subtitle">Pick a topic and I\'ll summarize today\'s headlines.</string>
+    <string name="digest_question_hint">Ask about these stories…</string>
+    <string name="digest_sources">Sources</string>
+    <string name="digest_ai_initial">AI</string>
+    <string name="digest_greeting">Hi! I can summarize today\'s news for you. Pick a topic below to start.</string>
+    <string name="digest_topic_chip">%1$s %2$s</string>
+    <string name="digest_fetching">Fetching today\'s %1$s news…</string>
+    <string name="digest_thinking">Thinking…</string>
+    <string name="digest_no_ai">DeepSeek isn\'t connected yet, so here are the top headlines instead. Add your key as DISCUSS_DEEPSEEK_API_KEY in local.properties to get AI summaries.</string>
+    <string name="digest_no_ai_question">I need DeepSeek to answer questions. Add your key as DISCUSS_DEEPSEEK_API_KEY in local.properties.</string>
+    <string name="digest_pick_topic">Pick a topic below first, then ask me about those stories.</string>
+    <string name="digest_empty">No %1$s headlines today. Try another topic.</string>
+    <string name="digest_error_news">Couldn\'t load the news. Check your connection and try again.</string>
+    <string name="digest_error_auth">DeepSeek rejected the API key. Check DISCUSS_DEEPSEEK_API_KEY in local.properties.</string>
+    <string name="digest_error_balance">The DeepSeek account is out of balance.</string>
+    <string name="digest_error_rate">Too many requests. Wait a moment and try again.</string>
+    <string name="digest_error_server">DeepSeek is having trouble right now. Try again shortly.</string>
+    <string name="digest_error_request">DeepSeek couldn\'t process the request: %1$s</string>
+    <string name="digest_error_network">Couldn\'t reach DeepSeek. Check your connection.</string>
+    <string name="digest_error_response">DeepSeek sent an unexpected reply. Try again.</string>
+    <string name="digest_source_row">%1$d. %2$s \u2014 %3$s</string>
+    <string name="digest_source_plain">%1$d. %2$s</string>
+    <string name="topic_general">Top stories</string>
+    <string name="topic_sports">Sports</string>
+    <string name="topic_technology">Technology</string>
+    <string name="topic_business">Business</string>
+    <string name="topic_science">Science</string>
+    <string name="topic_health">Health</string>
+    <string name="topic_entertainment">Entertainment</string>
+    <string name="news_key_missing">NewsAPI key missing. Add DISCUSS_NEWS_API_KEY to local.properties and rebuild.</string>
+    <string name="news_source_button">Source: %1$s</string>
+    <string name="news_source_auto">Auto</string>
+    <string name="news_source_auto_via">Auto (%1$s)</string>
+    <string name="news_source_auto_option">Auto \u2014 switch if one fails</string>
+    <string name="news_source_title">News source</string>
+    <string name="news_source_none">No news API key is set. Add one such as DISCUSS_GNEWS_API_KEY to local.properties and rebuild.</string>
+    <plurals name="digest_summarizing">
+        <item quantity="one">Summarizing %d article…</item>
+        <item quantity="other">Summarizing %d articles…</item>
     </plurals>
 </resources>

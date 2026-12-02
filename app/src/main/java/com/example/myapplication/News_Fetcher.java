@@ -6,21 +6,22 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
-import com.kwabenaberko.newsapilib.NewsApiClient;
 import com.kwabenaberko.newsapilib.models.Article;
-import com.kwabenaberko.newsapilib.models.request.EverythingRequest;
-import com.kwabenaberko.newsapilib.models.response.ArticleResponse;
+import com.kwabenaberko.newsapilib.models.Source;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-public class News_Fetcher extends ViewModel {
+public class News_Fetcher extends ViewModel implements NewsSource {
     private final String TAG = "NEWS_FETCHER";
-    private final NewsApiClient newsApiClient = BuildConfig.NEWS_API_KEY.isEmpty()
-            ? null : new NewsApiClient(BuildConfig.NEWS_API_KEY);
+    private static final ExecutorService IO = Executors.newCachedThreadPool();
+    private final NewsHub hub = NewsHub.shared();
 
     static final class Feed {
         final List<Article> articles;
@@ -46,40 +47,55 @@ public class News_Fetcher extends ViewModel {
         if (previous != null && previous.loading) return;
         List<Article> cached = previous == null ? Collections.emptyList() : previous.articles;
         long updatedAt = previous == null ? 0 : previous.updatedAt;
-        if (newsApiClient == null) {
-            feed.setValue(new Feed(cached, false, true, updatedAt));
-            return;
-        }
         feed.setValue(new Feed(cached, true, false, updatedAt));
-        newsApiClient.getEverything(
-                new EverythingRequest.Builder()
-                        .q(query)
-                        .language("en")
-                        .pageSize(100)
-                        .build(),
-                new NewsApiClient.ArticlesResponseCallback() {
-                    @Override
-                    public void onSuccess(ArticleResponse response) {
-                        if (response == null || response.getArticles() == null) {
-                            feed.postValue(new Feed(cached, false, true, updatedAt));
-                            return;
-                        }
-                        ArrayList<Article> validArticles = new ArrayList<>();
-                        Set<String> urls = new HashSet<>();
-                        for (Article article : response.getArticles()) {
-                            if (article != null && ArticleView.isArticleUrl(article.getUrl())
-                                    && urls.add(article.getUrl())) {
-                                validArticles.add(article);
-                            }
-                        }
-                        feed.postValue(new Feed(validArticles, false, false, System.currentTimeMillis()));
+        IO.execute(() -> {
+            try {
+                List<NewsItem> items = hub.search(query, 100);
+                ArrayList<Article> valid = new ArrayList<>();
+                Set<String> urls = new HashSet<>();
+                for (NewsItem item : items) {
+                    if (ArticleView.isArticleUrl(item.url) && urls.add(item.url)) {
+                        valid.add(toArticle(item));
                     }
+                }
+                feed.postValue(new Feed(valid, false, false, System.currentTimeMillis()));
+            } catch (IOException e) {
+                Log.d(TAG, "news fetch failure: " + e.getMessage());
+                feed.postValue(new Feed(cached, false, true, updatedAt));
+            }
+        });
+    }
 
-                    @Override
-                    public void onFailure(Throwable e) {
-                        Log.d(TAG, "news api failure", e);
-                        feed.postValue(new Feed(cached, false, true, updatedAt));
-                    }
-                });
+    @Override
+    public void fetchTopHeadlines(String category, int pageSize, Callback callback) {
+        IO.execute(() -> {
+            List<NewsItem> items;
+            try {
+                items = hub.topHeadlines(category, pageSize);
+            } catch (IOException e) {
+                callback.onError(e);
+                return;
+            }
+            List<NewsItem> valid = new ArrayList<>();
+            for (NewsItem item : items) {
+                if (ArticleView.isArticleUrl(item.url)) {
+                    valid.add(item);
+                }
+            }
+            callback.onArticles(valid);
+        });
+    }
+
+    private static Article toArticle(NewsItem item) {
+        Article article = new Article();
+        Source source = new Source();
+        source.setName(item.source);
+        article.setSource(source);
+        article.setTitle(item.title);
+        article.setDescription(item.description);
+        article.setUrl(item.url);
+        article.setAuthor(item.author);
+        article.setPublishedAt(item.publishedAt);
+        return article;
     }
 }

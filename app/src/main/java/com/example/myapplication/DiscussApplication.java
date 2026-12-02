@@ -9,5 +9,6 @@ public final class DiscussApplication extends Application {
     public void onCreate() {
         super.onCreate();
         FirebaseDatabase.getInstance().setPersistenceEnabled(true);
+        NewsHub.init(this);
     }
 }

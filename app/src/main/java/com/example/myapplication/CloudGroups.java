@@ -1,11 +1,13 @@
 package com.example.myapplication;
 
+import android.content.Context;
 import android.content.Intent;
 
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ServerValue;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -43,13 +45,46 @@ final class CloudGroups {
         return value != null && value.matches("[A-Za-z0-9_-]{1,128}");
     }
 
-    static void create(String uid, String name, DatabaseReference.CompletionListener result) {
+    /** Creates a synced group owned by {@code uid} and lists it for every member. Returns the new room. */
+    static DatabaseReference create(String uid, String name, Collection<String> members,
+                                    DatabaseReference.CompletionListener result) {
         DatabaseReference room = root().child("syncedGroups").child(uid).push();
-        String id = room.getKey();
         Map<String, Object> changes = new HashMap<>();
-        changes.put("syncedGroups/" + uid + "/" + id + "/title", name);
-        changes.put("groupDirectory/" + uid + "/" + uid + "/" + id, name);
+        changes.put("syncedGroups/" + uid + "/" + room.getKey() + "/title", name);
+        changes.putAll(directoryEntries(uid, room.getKey(), name, members));
         root().updateChildren(changes, result);
+        return room;
+    }
+
+    /** Lists an existing group for more members. Only the group's owner may do this (see the rules). */
+    static void addMembers(String ownerUid, String roomId, String name, Collection<String> members,
+                           DatabaseReference.CompletionListener result) {
+        root().updateChildren(directoryEntries(ownerUid, roomId, name, members), result);
+    }
+
+    private static Map<String, Object> directoryEntries(String owner, String roomId, String name,
+                                                        Collection<String> members) {
+        Map<String, Object> changes = new HashMap<>();
+        changes.put("groupDirectory/" + owner + "/" + owner + "/" + roomId, name);
+        for (String member : members) {
+            if (validKey(member)) {
+                changes.put("groupDirectory/" + member + "/" + owner + "/" + roomId, name);
+            }
+        }
+        return changes;
+    }
+
+    /** The synced room already made for a local group, or null. */
+    static String linkedRoom(Context context, String uid, String localGroupId) {
+        return links(context, uid).getString(localGroupId, null);
+    }
+
+    static void linkRoom(Context context, String uid, String localGroupId, String roomId) {
+        links(context, uid).edit().putString(localGroupId, roomId).apply();
+    }
+
+    private static android.content.SharedPreferences links(Context context, String uid) {
+        return context.getSharedPreferences("cloud_links_" + uid, Context.MODE_PRIVATE);
     }
 
     static Map<String, Object> entry(String uid, String text) {

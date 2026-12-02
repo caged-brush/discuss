@@ -391,6 +391,18 @@ public class DBHandler extends SQLiteOpenHelper {
                 new String[]{uid, uid});
     }
 
+    /** Every user in a local group (members plus its creator), so the group can be mirrored to the cloud. */
+    public java.util.Set<String> getGroupParticipants(String groupId) {
+        java.util.Set<String> uids = new java.util.LinkedHashSet<>();
+        try (Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT creator_uid FROM chat_groups WHERE group_id=? "
+                        + "UNION SELECT member_uid FROM group_members WHERE group_id=?",
+                new String[]{groupId, groupId})) {
+            while (cursor.moveToNext()) uids.add(cursor.getString(0));
+        }
+        return uids;
+    }
+
     public String getGroupName(String groupId, String uid) {
         try (Cursor cursor = getReadableDatabase().rawQuery(
                 "SELECT g.group_name FROM chat_groups g LEFT JOIN group_members m "

@@ -14,10 +14,13 @@ import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Set;
 
 public class ArticleBrowse extends SignedInActivity {
@@ -28,6 +31,7 @@ public class ArticleBrowse extends SignedInActivity {
     private TextView updated;
     private TextView interestsHint;
     private ExtendedFloatingActionButton scan;
+    private MaterialButton sourceButton;
     /** True from a tap on Refresh until that fetch finishes, so only user refreshes are announced. */
     private boolean userRefresh;
 
@@ -55,12 +59,17 @@ public class ArticleBrowse extends SignedInActivity {
         if (savedInstanceState != null) userRefresh = savedInstanceState.getBoolean("userRefresh");
         buildInterestChips();
 
+        sourceButton = findViewById(R.id.newsSourceButton);
+        sourceButton.setOnClickListener(view -> showSourceDialog());
+        updateSourceButton();
+
         TextView status = findViewById(R.id.articleStatus);
         news = new ViewModelProvider(this).get(News_Fetcher.class);
         MaterialButton refresh = findViewById(R.id.article_browse_refresh_button);
         View progress = findViewById(R.id.newsProgress);
         news.getFeed().observe(this, feed -> {
             updateRanking();
+            updateSourceButton();
             progress.setVisibility(feed.loading ? View.VISIBLE : View.GONE);
             refresh.setEnabled(!feed.loading);
             refresh.setText(feed.failed ? R.string.action_retry : R.string.refresh_articles);
@@ -163,6 +172,59 @@ public class ArticleBrowse extends SignedInActivity {
             showTop();
         }
         bar.setAnchorView(scan).show();
+    }
+
+    /** "Source: Auto (GNews)" or "Source: The Guardian", so it is clear where the articles came from. */
+    private void updateSourceButton() {
+        NewsHub hub = NewsHub.shared();
+        String label;
+        if (NewsHub.AUTO.equals(hub.choice())) {
+            String last = hub.lastProviderName();
+            label = last == null ? getString(R.string.news_source_auto)
+                    : getString(R.string.news_source_auto_via, last);
+        } else {
+            label = displayName(hub, hub.choice());
+        }
+        sourceButton.setText(getString(R.string.news_source_button, label));
+    }
+
+    private static String displayName(NewsHub hub, String id) {
+        for (NewsProvider provider : hub.providers()) {
+            if (provider.id().equals(id)) return provider.displayName();
+        }
+        return id;
+    }
+
+    /** Lets the reader pin one news service, or leave it on Auto so a used-up quota falls through. */
+    private void showSourceDialog() {
+        NewsHub hub = NewsHub.shared();
+        List<NewsProvider> available = hub.configuredProviders();
+        if (available.isEmpty()) {
+            Snackbar.make(findViewById(R.id.main), R.string.news_source_none, Snackbar.LENGTH_LONG)
+                    .setAnchorView(scan).show();
+            return;
+        }
+        List<String> ids = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        ids.add(NewsHub.AUTO);
+        names.add(getString(R.string.news_source_auto_option));
+        for (NewsProvider provider : available) {
+            ids.add(provider.id());
+            names.add(provider.displayName());
+        }
+        int checked = Math.max(0, ids.indexOf(hub.choice()));
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.news_source_title)
+                .setSingleChoiceItems(names.toArray(new String[0]), checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (ids.get(which).equals(hub.choice())) return;
+                    hub.setChoice(ids.get(which));
+                    updateSourceButton();
+                    userRefresh = true;
+                    news.fetchArticles(NewsRecommendations.QUERY);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void showTop() {
