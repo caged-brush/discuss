@@ -1,5 +1,6 @@
 package com.example.myapplication;
 
+import android.content.Intent;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.view.View;
@@ -10,6 +11,7 @@ import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.List;
 
@@ -26,8 +28,13 @@ public class ProfileActivity extends SignedInActivity {
         super.onCreate(savedInstanceState);
         if (isFinishing()) return;
         targetUid = getIntent().getStringExtra(EXTRA_UID);
-        if (targetUid == null) targetUid = currentUid;
-        setContentView(R.layout.activity_profile);
+        boolean profileTab = targetUid == null;
+        if (profileTab) {
+            targetUid = currentUid;
+            ScreenLayout.showTab(this, R.layout.activity_profile, R.id.navProfile);
+        } else {
+            ScreenLayout.showPage(this, R.layout.activity_profile, getString(R.string.profile_title));
+        }
 
         try (Cursor cursor = db.getUser(targetUid)) {
             if (!cursor.moveToFirst()) {
@@ -39,6 +46,8 @@ public class ProfileActivity extends SignedInActivity {
             TextView name = findViewById(R.id.tvUserName);
             name.setText(user.name);
             username = user.username;
+            TextView initial = findViewById(R.id.profileInitial);
+            initial.setText(ContactAdapter.initial(user.name));
             TextView handle = findViewById(R.id.profileUsername);
             handle.setText(getString(R.string.username_handle, username));
         }
@@ -46,7 +55,13 @@ public class ProfileActivity extends SignedInActivity {
         rateButton = findViewById(R.id.rateUser);
         blockButton = findViewById(R.id.blockUser);
         articlesView = findViewById(R.id.recentArticles);
-        findViewById(R.id.btnBack).setOnClickListener(view -> finish());
+        View signOutButton = findViewById(R.id.signOut);
+        signOutButton.setVisibility(profileTab ? View.VISIBLE : View.GONE);
+        signOutButton.setOnClickListener(view -> {
+            FirebaseAuth.getInstance().signOut();
+            startActivity(new Intent(this, WelcomePage.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        });
         rateButton.setOnClickListener(view -> showRatingDialog());
         blockButton.setOnClickListener(view -> confirmBlockChange());
     }
@@ -81,8 +96,10 @@ public class ProfileActivity extends SignedInActivity {
         for (SavedArticle article : articles) {
             Button row = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             row.setText(article.title);
+            row.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             row.setOnClickListener(view -> article.open(this));
-            articlesView.addView(row);
+            articlesView.addView(row, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
     }
 

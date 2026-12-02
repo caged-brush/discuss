@@ -29,8 +29,7 @@ public class Login extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_login);
-        ScreenInsets.apply(findViewById(R.id.main));
+        ScreenLayout.showPage(this, R.layout.activity_login, null);
 
         auth = FirebaseAuth.getInstance();
 
@@ -119,7 +118,7 @@ public class Login extends AppCompatActivity {
                 ArticleBrowse.class
         );
 
-        startActivity(intent);
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
 }

@@ -42,7 +42,10 @@ final class MessageAdapter extends ListAdapter<MessageAdapter.Message, MessageAd
     private final String currentUid;
     private final Consumer<Message> open;
     private final Consumer<Message> openProfile;
-    MessageAdapter(String currentUid, Consumer<Message> open, Consumer<Message> openProfile) {
+    private final Consumer<Message> openDiscussion;
+
+    MessageAdapter(String currentUid, Consumer<Message> open, Consumer<Message> openProfile,
+                   Consumer<Message> openDiscussion) {
         super(new DiffUtil.ItemCallback<Message>() {
             @Override
             public boolean areItemsTheSame(@NonNull Message oldItem, @NonNull Message newItem) {
@@ -61,6 +64,7 @@ final class MessageAdapter extends ListAdapter<MessageAdapter.Message, MessageAd
         this.currentUid = currentUid;
         this.open = open;
         this.openProfile = openProfile;
+        this.openDiscussion = openDiscussion;
     }
 
     @NonNull
@@ -87,12 +91,16 @@ final class MessageAdapter extends ListAdapter<MessageAdapter.Message, MessageAd
                 DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH);
         String sender = own ? context.getString(R.string.message_self)
                 : context.getString(R.string.username_handle, message.username);
-        String body = message.articleUrl == null ? message.body
+        boolean hasArticle = ArticleView.isArticleUrl(message.articleUrl);
+        String body = !hasArticle ? message.body
                 : context.getString(R.string.message_shared_article, message.body);
         holder.body.setText(context.getString(R.string.message_display, sender, time, body));
         holder.avatar.setContentDescription(context.getString(R.string.message_sender_profile, sender));
         holder.avatar.setOnClickListener(view -> openProfile.accept(message));
-        holder.bubble.setOnClickListener(view -> open.accept(message));
+        holder.body.setOnClickListener(view -> open.accept(message));
+        holder.articleActions.setVisibility(hasArticle ? View.VISIBLE : View.GONE);
+        holder.openArticle.setOnClickListener(view -> open.accept(message));
+        holder.discussArticle.setOnClickListener(view -> openDiscussion.accept(message));
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
@@ -101,6 +109,9 @@ final class MessageAdapter extends ListAdapter<MessageAdapter.Message, MessageAd
         final View avatar;
         final TextView initial;
         final MaterialCardView bubble;
+        final View articleActions;
+        final View openArticle;
+        final View discussArticle;
 
         Holder(View view) {
             super(view);
@@ -109,6 +120,9 @@ final class MessageAdapter extends ListAdapter<MessageAdapter.Message, MessageAd
             avatar = view.findViewById(R.id.messageAvatar);
             initial = view.findViewById(R.id.messageInitial);
             bubble = view.findViewById(R.id.messageBubble);
+            articleActions = view.findViewById(R.id.articleActions);
+            openArticle = view.findViewById(R.id.openSharedArticle);
+            discussArticle = view.findViewById(R.id.discussSharedArticle);
         }
     }
 }

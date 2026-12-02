@@ -16,10 +16,20 @@
         android:padding="16dp">
 
         <TextView
+            android:id="@+id/newsSource"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.Discuss.Metadata"
+            tools:text="Publisher" />
+
+        <TextView
             android:id="@+id/article_browse_recycler_article_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceTitleLarge"
+            android:textAppearance="@style/TextAppearance.Discuss.Headline"
             tools:text="Example headline" />
 
         <TextView

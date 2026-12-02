@@ -11,24 +11,11 @@
         android:id="@+id/layoutContactTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="60dp"
+        android:minHeight="52dp"
         android:paddingHorizontal="16dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <TextView
-            android:id="@+id/tvContactsTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="@string/contacts_title"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textAppearance="@style/TextAppearance.Discuss.Heading"
-            app:layout_constraintEnd_toStartOf="@id/blockedUsers"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/blockedUsers"
@@ -36,22 +23,22 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/blocked_users"
-            app:layout_constraintEnd_toStartOf="@id/btnTopAddContact"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
 
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTopAddContact"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/add_contact_description"
-            android:src="@drawable/ic_add"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:text="@string/add_contact_description"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/blockedUsers"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="?attr/colorPrimary" />
+            app:icon="@drawable/ic_add" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -77,11 +64,13 @@
 
     <TextView
         android:id="@+id/contactsEmpty"
-        android:layout_width="wrap_content"
+        style="@style/Widget.Discuss.Empty"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:text="@string/no_contacts"
-        android:textAppearance="@style/TextAppearance.Discuss.Supporting"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/topBarDivider" />
 

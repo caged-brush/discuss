@@ -121,6 +121,121 @@ public class SocialDatabaseTest {
     }
 
     @Test
+    public void sharedNewsHasAnIndependentGroupDiscussion() {
+        db.addContact(ALICE, BOB);
+        String group = db.createGroupWithMembers("News group", ALICE,
+                Collections.singletonList(BOB), Collections.emptyList());
+        String otherGroup = db.createGroupWithMembers("Other group", ALICE,
+                Collections.singletonList(BOB), Collections.emptyList());
+        db.shareArticle(group, ALICE, "Breaking news", URL);
+        assertEquals(0, count(db.getSavedArticles(ALICE)));
+
+        long articleMessageId;
+        try (Cursor history = db.getMessages(group, BOB)) {
+            assertTrue(history.moveToFirst());
+            assertEquals("Breaking news", history.getString(2));
+            assertEquals(URL, history.getString(3));
+            articleMessageId = history.getLong(5);
+        }
+        assertThrows(IllegalArgumentException.class, () -> db.shareArticle(group, CAROL, "Outside group", URL));
+        assertThrows(IllegalArgumentException.class, () -> db.shareArticle(group, ALICE, "Invalid", "file:///news"));
+        assertThrows(IllegalArgumentException.class, () ->
+                db.sendDiscussionReply(otherGroup, BOB, articleMessageId, "Wrong group"));
+        assertThrows(IllegalArgumentException.class, () ->
+                db.sendDiscussionReply(group, CAROL, articleMessageId, "Outside group"));
+        db.sendDiscussionReply(group, BOB, articleMessageId, "What do you think?");
+
+        db.close();
+        db = new DBHandler(context, databaseName);
+        assertEquals(1, count(db.getMessages(group, BOB)));
+        assertEquals(0, count(db.getMessages(otherGroup, BOB, articleMessageId)));
+        assertEquals(0, count(db.getMessages(group, CAROL, articleMessageId)));
+        try (Cursor replies = db.getMessages(group, ALICE, articleMessageId)) {
+            assertTrue(replies.moveToFirst());
+            assertEquals("What do you think?", replies.getString(2));
+            assertFalse(replies.moveToNext());
+        }
+
+        db.blockUser(ALICE, BOB);
+        assertEquals(0, count(db.getDiscussionArticle(group, BOB, articleMessageId)));
+        assertEquals(0, count(db.getMessages(group, BOB, articleMessageId)));
+        assertEquals(0, count(db.getMessages(group, ALICE, articleMessageId)));
+        assertThrows(IllegalArgumentException.class, () ->
+                db.sendDiscussionReply(group, BOB, articleMessageId, "Blocked"));
+    }
+
+    @Test
+    public void sharedArticlesListCountsOnlyVisibleRepliesForEachShare() {
+        db.addContact(ALICE, BOB);
+        String group = db.createGroupWithMembers("News group", ALICE,
+                Collections.singletonList(BOB), Collections.emptyList());
+        String otherGroup = db.createGroupWithMembers("Other group", ALICE,
+                Collections.singletonList(BOB), Collections.emptyList());
+        assertEquals(0, count(db.getSharedArticles(group, ALICE)));
+
+        db.shareArticle(group, ALICE, "First share", URL);
+        long firstShareId;
+        try (Cursor articles = db.getSharedArticles(group, BOB)) {
+            assertTrue(articles.moveToFirst());
+            firstShareId = articles.getLong(0);
+            assertEquals(0, articles.getInt(3));
+        }
+        db.sendDiscussionReply(group, BOB, firstShareId, "First reply");
+        db.sendDiscussionReply(group, ALICE, firstShareId, "Second reply");
+        db.shareArticle(group, BOB, "Second share", URL);
+        db.sendMessage(group, ALICE, "General chat");
+        db.shareArticle(otherGroup, ALICE, "Other group share", URL);
+
+        try (Cursor articles = db.getSharedArticles(group, ALICE)) {
+            assertTrue(articles.moveToFirst());
+            assertEquals("Second share", articles.getString(1));
+            assertEquals(URL, articles.getString(2));
+            assertEquals(0, articles.getInt(3));
+            assertTrue(articles.moveToNext());
+            assertEquals(firstShareId, articles.getLong(0));
+            assertEquals(2, articles.getInt(3));
+            assertFalse(articles.moveToNext());
+        }
+        assertEquals(0, count(db.getSharedArticles(group, CAROL)));
+
+        db.blockUser(ALICE, BOB);
+        try (Cursor articles = db.getSharedArticles(group, ALICE)) {
+            assertTrue(articles.moveToFirst());
+            assertEquals(firstShareId, articles.getLong(0));
+            assertEquals(1, articles.getInt(3));
+            assertFalse(articles.moveToNext());
+        }
+    }
+
+    @Test
+    public void upgradingV4KeepsSharedArticlesAvailableForDiscussion() {
+        db.createGroup("legacy-group", "Legacy group", ALICE);
+        SQLiteDatabase sqlite = db.getWritableDatabase();
+        sqlite.execSQL("DROP TABLE messages");
+        sqlite.execSQL("CREATE TABLE messages (message_id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "group_id TEXT NOT NULL REFERENCES chat_groups(group_id) ON DELETE CASCADE, "
+                + "sender_uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE, "
+                + "body TEXT NOT NULL, article_url TEXT, created_at INTEGER NOT NULL)");
+        sqlite.execSQL("CREATE INDEX messages_by_group ON messages(group_id, message_id)");
+        sqlite.execSQL("INSERT INTO messages VALUES (1, 'legacy-group', ?, 'Older story', ?, 100)",
+                new Object[]{ALICE, URL});
+        sqlite.setVersion(4);
+        db.close();
+
+        db = new DBHandler(context, databaseName);
+        assertEquals(5, db.getReadableDatabase().getVersion());
+        assertEquals(1, count(db.getDiscussionArticle("legacy-group", ALICE, 1)));
+        db.sendDiscussionReply("legacy-group", ALICE, 1, "First reply");
+        assertEquals(1, count(db.getMessages("legacy-group", ALICE)));
+        assertEquals(1, count(db.getMessages("legacy-group", ALICE, 1)));
+        try (Cursor articles = db.getSharedArticles("legacy-group", ALICE)) {
+            assertTrue(articles.moveToFirst());
+            assertEquals("Older story", articles.getString(1));
+            assertEquals(1, articles.getInt(3));
+        }
+    }
+
+    @Test
     public void upgradingV1PreservesUsersAndGroupsAndEnablesMessages() {
         db.addContact(ALICE, BOB);
         db.rateUser(ALICE, BOB, 4);
@@ -131,7 +246,7 @@ public class SocialDatabaseTest {
         db.close();
 
         db = new DBHandler(context, databaseName);
-        assertEquals(4, db.getReadableDatabase().getVersion());
+        assertEquals(5, db.getReadableDatabase().getVersion());
         assertEquals(BOB, db.findUserUid("Bob"));
         assertEquals(1, count(db.getContacts(ALICE)));
         assertEquals(4.0, db.getAverageRating(BOB), 0);
@@ -169,7 +284,7 @@ public class SocialDatabaseTest {
 
         db = new DBHandler(context, databaseName);
         sqlite = db.getReadableDatabase();
-        assertEquals(4, sqlite.getVersion());
+        assertEquals(5, sqlite.getVersion());
         assertEquals(0, count(sqlite.rawQuery("PRAGMA foreign_key_check", null)));
         assertEquals(1, count(sqlite.rawQuery("SELECT * FROM saved_articles JOIN legacy_articles USING(article_id)", null)));
         assertEquals(1, count(sqlite.rawQuery("SELECT * FROM legacy_article_ratings", null)));
