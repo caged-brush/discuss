@@ -26,7 +26,14 @@ public class ContactActivity extends SignedInActivity {
         ScreenLayout.showTab(this, R.layout.activity_contact, R.id.navContacts);
         contactsView = findViewById(R.id.rvContacts);
         emptyView = findViewById(R.id.contactsEmpty);
-        findViewById(R.id.btnTopAddContact).setOnClickListener(view -> showAddContactDialog());
+        findViewById(R.id.btnTopAddContact).setOnClickListener(view ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.add_contact_description)
+                        .setItems(new CharSequence[]{getString(R.string.add_by_username),
+                                getString(R.string.add_nearby)}, (dialog, choice) -> {
+                            if (choice == 0) showAddContactDialog();
+                            else startActivity(new Intent(this, NearbyActivity.class));
+                        }).show());
         findViewById(R.id.blockedUsers).setOnClickListener(view -> showBlockedUsers());
     }
 

@@ -14,6 +14,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.database.DataSnapshot;
@@ -28,6 +30,12 @@ public class ScannedArticleActivity extends CloudActivity {
     private String articleText;
     private DataSnapshot notes;
     private TextView body;
+    private String articleTitle;
+    private String articleAuthor;
+    private boolean actionsReady;
+    private boolean truthReady;
+    private ArticleTag articleTag;
+    private boolean showingVotes;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -51,8 +59,17 @@ public class ScannedArticleActivity extends CloudActivity {
             heading.setText(title == null ? getString(R.string.cloud_article_loading) : title);
             TextView where = findViewById(R.id.scannedLocation);
             String location = snapshot.child("location").getValue(String.class);
-            where.setVisibility(location == null || location.isEmpty() ? View.GONE : View.VISIBLE);
-            where.setText(getString(R.string.article_posted_from, location));
+            ArticleTag tag = ArticleTag.find(snapshot.child("tag").getValue(String.class));
+            String meta = (tag == null ? "" : tag.display(this))
+                    + (location == null || location.isEmpty() ? ""
+                    : (tag == null ? "" : " · ") + getString(R.string.article_posted_from, location));
+            where.setVisibility(meta.isEmpty() ? View.GONE : View.VISIBLE);
+            where.setText(meta);
+            articleTitle = title;
+            articleAuthor = snapshot.child("author").getValue(String.class);
+            articleTag = tag;
+            setUpReaderActions();
+            setUpTruth();
             articleText = snapshot.child("text").getValue(String.class);
             renderNotes();
         });
@@ -60,6 +77,109 @@ public class ScannedArticleActivity extends CloudActivity {
         watch(annotations, snapshot -> {
             notes = snapshot;
             renderNotes();
+        });
+    }
+
+    /** The same Interested / Not interested and Share choices a news article has. */
+    private void setUpReaderActions() {
+        if (actionsReady || articleAuthor == null) return;
+        actionsReady = true;
+        boolean own = articleAuthor.equals(currentUid);
+        String key = "discuss:" + articleId;
+        // Interested taps are kept per author, so a profile can add them up (see articleLikes in the rules).
+        DatabaseReference likes = CloudGroups.root().child("articleLikes").child(articleAuthor).child(articleId);
+        TextView count = findViewById(R.id.scannedLikes);
+        watch(likes, snapshot -> {
+            long total = snapshot.getChildrenCount();
+            count.setText(getResources().getQuantityString(R.plurals.article_interested_count, (int) total, (int) total));
+        });
+        MaterialButtonToggleGroup feedback = findViewById(R.id.scannedFeedback);
+        NewsRecommendations recommendations = new NewsRecommendations(this, currentUid);
+        if (own) {
+            feedback.setVisibility(View.GONE);
+        } else {
+            int saved = recommendations.feedbackFor(key);
+            if (saved > 0) feedback.check(R.id.scannedInterested);
+            else if (saved < 0) feedback.check(R.id.scannedNotInterested);
+            feedback.addOnButtonCheckedListener((group, buttonId, isChecked) -> {
+                int checked = group.getCheckedButtonId();
+                if (!isChecked && checked != View.NO_ID) return;
+                int value = checked == R.id.scannedInterested ? 1 : checked == R.id.scannedNotInterested ? -1 : 0;
+                String text = articleText == null ? "" : articleText.substring(0, Math.min(300, articleText.length()));
+                recommendations.feedback(key, articleTitle, text, value);
+                if (value > 0) likes.child(currentUid).setValue(true, this::writeResult);
+                else likes.child(currentUid).removeValue(this::writeResult);
+                Snackbar.make(findViewById(R.id.main), value > 0 ? R.string.news_feedback_more
+                        : value < 0 ? R.string.news_feedback_less : R.string.news_feedback_cleared,
+                        Snackbar.LENGTH_SHORT).show();
+            });
+        }
+        findViewById(R.id.scannedShare).setOnClickListener(view -> {
+            String text = articleText == null ? "" : articleText;
+            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, articleTitle)
+                    .putExtra(Intent.EXTRA_TEXT, articleTitle + "\n\n" + text), null));
+        });
+    }
+
+    /** Readers of any article except Daily life say whether they believe it; the tally shows to everyone. */
+    private void setUpTruth() {
+        if (truthReady || articleAuthor == null || articleTag == null
+                || !articleTag.canRateCredibility()) return;
+        truthReady = true;
+        findViewById(R.id.scannedTruthSection).setVisibility(View.VISIBLE);
+        boolean own = articleAuthor.equals(currentUid);
+        boolean fiction = articleTag.beneath;
+        if (fiction) {
+            ((TextView) findViewById(R.id.scannedTruthPrompt)).setText(R.string.truth_prompt_beneath);
+            ((MaterialButton) findViewById(R.id.truthTrue)).setText(R.string.truth_believe);
+            ((MaterialButton) findViewById(R.id.truthUnsure)).setText(R.string.truth_maybe);
+            ((MaterialButton) findViewById(R.id.truthFalse)).setText(R.string.truth_disbelieve);
+        }
+        DatabaseReference votes = CloudGroups.root().child("articleTruth").child(articleAuthor).child(articleId);
+        MaterialButtonToggleGroup group = findViewById(R.id.scannedTruth);
+        TextView summary = findViewById(R.id.scannedTruthSummary);
+        if (own) {
+            group.setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.scannedTruthPrompt)).setText(R.string.truth_own);
+        } else {
+            group.addOnButtonCheckedListener((buttons, buttonId, isChecked) -> {
+                if (showingVotes) return;
+                int checked = buttons.getCheckedButtonId();
+                if (!isChecked && checked != View.NO_ID) return;
+                if (checked == View.NO_ID) {
+                    votes.child(currentUid).removeValue(this::writeResult);
+                } else {
+                    String vote = checked == R.id.truthTrue ? "true" : checked == R.id.truthFalse ? "false" : "unsure";
+                    votes.child(currentUid).setValue(vote, this::writeResult);
+                }
+            });
+        }
+        watch(votes, snapshot -> {
+            int yes = 0, no = 0, unsure = 0;
+            for (DataSnapshot vote : snapshot.getChildren()) {
+                String value = vote.getValue(String.class);
+                if ("true".equals(value)) yes++;
+                else if ("false".equals(value)) no++;
+                else if ("unsure".equals(value)) unsure++;
+            }
+            if (yes + no + unsure == 0) {
+                summary.setText(R.string.truth_none);
+            } else if (yes + no == 0) {
+                summary.setText(getString(R.string.truth_only_unsure, unsure));
+            } else {
+                summary.setText(getString(fiction ? R.string.truth_summary_beneath : R.string.truth_summary, Math.round(100f * yes / (yes + no)), yes, no, unsure));
+            }
+            if (!own) {
+                // Show this reader's own vote, without writing it back.
+                String mine = snapshot.child(currentUid).getValue(String.class);
+                showingVotes = true;
+                group.clearChecked();
+                if ("true".equals(mine)) group.check(R.id.truthTrue);
+                else if ("false".equals(mine)) group.check(R.id.truthFalse);
+                else if ("unsure".equals(mine)) group.check(R.id.truthUnsure);
+                showingVotes = false;
+            }
         });
     }
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -32,6 +33,108 @@
             android:layout_marginTop="4dp"
             android:textAppearance="@style/TextAppearance.Discuss.Supporting"
             android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/scannedLikes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textAppearance="@style/TextAppearance.Discuss.Byline" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/scannedFeedback"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:selectionRequired="false"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/scannedInterested"
+                    style="@style/Widget.Discuss.FeedbackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/news_interested"
+                    app:icon="@drawable/ic_thumb_up" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/scannedNotInterested"
+                    style="@style/Widget.Discuss.FeedbackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/news_not_interested"
+                    app:icon="@drawable/ic_thumb_down" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/scannedShare"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/share_article"
+                app:icon="@drawable/ic_share" />
+        </LinearLayout>
+
+        <!-- Only for articles tagged "News around me": readers say whether they believe it. -->
+        <LinearLayout
+            android:id="@+id/scannedTruthSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/scannedTruthPrompt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/truth_prompt"
+                android:textAppearance="@style/TextAppearance.Discuss.Byline" />
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/scannedTruth"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                app:selectionRequired="false"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/truthTrue"
+                    style="@style/Widget.Discuss.FeedbackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/truth_true" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/truthUnsure"
+                    style="@style/Widget.Discuss.FeedbackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/truth_unsure" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/truthFalse"
+                    style="@style/Widget.Discuss.FeedbackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/truth_false" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <TextView
+                android:id="@+id/scannedTruthSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

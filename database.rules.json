@@ -11,6 +11,40 @@
         }
       }
     },
+    "nearby": {
+      "$town": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['name', 'updatedAt'])",
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+          "updatedAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "articleTruth": {
+      "$author": {
+        ".read": "auth != null",
+        "$article": {
+          "$voter": {
+            ".write": "auth != null && auth.uid === $voter && $voter !== $author",
+            ".validate": "newData.isString() && newData.val().matches(/^(true|false|unsure)$/)"
+          }
+        }
+      }
+    },
+    "articleLikes": {
+      "$author": {
+        ".read": "auth != null",
+        "$article": {
+          "$voter": {
+            ".write": "auth != null && auth.uid === $voter && $voter !== $author",
+            ".validate": "newData.val() === true"
+          }
+        }
+      }
+    },
     "syncedGroups": {
       "$owner": {
         "$group": {
@@ -37,6 +71,13 @@
               "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 160" },
               "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30000" },
               "createdAt": { ".validate": "newData.isNumber()" },
+              "tag": { ".validate": "newData.isString() && newData.val().matches(/^(around_me|trivia|entertainment|sports|gossip|hot_takes|strange_tales|folklore|myth|urban_legend|scp_file|romance)$/)" },
+              "geo": {
+                ".validate": "newData.hasChildren(['lat', 'lon'])",
+                "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+                "lon": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+                "$other": { ".validate": false }
+              },
               "location": { ".validate": "newData.isString() && newData.val().length <= 200" },
               "$other": { ".validate": false }
             }

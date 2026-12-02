@@ -36,6 +36,7 @@ final class ScreenLayout {
             if (tab == selectedTab) return true;
             Class<?> destination;
             if (tab == R.id.navNews) destination = ArticleBrowse.class;
+            else if (tab == R.id.navMap) destination = NewsMapActivity.class;
             else if (tab == R.id.navGroups) destination = GroupListActivity.class;
             else if (tab == R.id.navContacts) destination = ContactActivity.class;
             else destination = ProfileActivity.class;

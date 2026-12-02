@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.widget.CheckBox;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import android.widget.EditText;
 import android.view.View;
 import android.widget.TextView;
@@ -27,6 +29,22 @@ import java.util.Map;
 
 public class ScanArticleActivity extends CloudActivity {
     private CheckBox attachLocation;
+    private ChipGroup tagGroup;
+    private ChipGroup kindGroup;
+    private Double pinLat;
+    private Double pinLon;
+    private String pinLabel = "";
+    private final ActivityResultLauncher<Intent> pinPicker =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                pinLat = result.getData().getDoubleExtra(PinPickerActivity.EXTRA_LAT, 0);
+                pinLon = result.getData().getDoubleExtra(PinPickerActivity.EXTRA_LON, 0);
+                String label = result.getData().getStringExtra(PinPickerActivity.EXTRA_LABEL);
+                pinLabel = label == null ? "" : label;
+                showPin();
+                saveDraft();
+            });
+    private com.google.android.material.button.MaterialButtonToggleGroup realmGroup;
     private final ActivityResultLauncher<String[]> locationPermission =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), granted -> {
                 if (!LocationHelper.hasPermission(this) && attachLocation != null) attachLocation.setChecked(false);
@@ -73,6 +91,17 @@ public class ScanArticleActivity extends CloudActivity {
         if (state != null && state.getString("cameraPhoto") != null) {
             cameraPhoto = Uri.parse(state.getString("cameraPhoto"));
         }
+        tagGroup = findViewById(R.id.scanTag);
+        kindGroup = findViewById(R.id.scanTagKind);
+        realmGroup = findViewById(R.id.scanRealm);
+        ArticleTag saved = ArticleTag.find(draft.getString("tag", null));
+        boolean beneath = saved != null ? saved.beneath : Realm.beneath(this);
+        realmGroup.check(beneath ? R.id.realmBeneath : R.id.realmSurface);
+        rebuildTags(beneath, saved);
+        realmGroup.addOnButtonCheckedListener((group, id, checked) -> {
+            if (checked) rebuildTags(id == R.id.realmBeneath, null);
+        });
+        tagGroup.setOnCheckedStateChangeListener((group, ids) -> showKinds());
         attachLocation = findViewById(R.id.scanAttachLocation);
         attachLocation.setChecked(draft.getBoolean("attach_location", true));
         attachLocation.setOnCheckedChangeListener((box, checked) -> {
@@ -82,6 +111,17 @@ public class ScanArticleActivity extends CloudActivity {
         if (attachLocation.isChecked() && !LocationHelper.hasPermission(this)) {
             locationPermission.launch(LocationHelper.PERMISSIONS);
         }
+        pinLat = draft.contains("pin_lat") ? Double.longBitsToDouble(draft.getLong("pin_lat", 0)) : null;
+        pinLon = draft.contains("pin_lon") ? Double.longBitsToDouble(draft.getLong("pin_lon", 0)) : null;
+        pinLabel = draft.getString("pin_label", "");
+        showPin();
+        findViewById(R.id.scanPin).setOnClickListener(view -> {
+            Intent pick = new Intent(this, PinPickerActivity.class);
+            if (pinLat != null && pinLon != null) {
+                pick.putExtra(PinPickerActivity.EXTRA_LAT, pinLat).putExtra(PinPickerActivity.EXTRA_LON, pinLon);
+            }
+            pinPicker.launch(pick);
+        });
         findViewById(R.id.scanCamera).setOnClickListener(view -> takePhoto());
         findViewById(R.id.scanImport).setOnClickListener(view -> {
             try {
@@ -103,6 +143,10 @@ public class ScanArticleActivity extends CloudActivity {
                         .setPositiveButton(R.string.action_done, (dialog, choice) -> {
                             title.setText("");
                             articleText.setText("");
+                            pinLat = null;
+                            pinLon = null;
+                            pinLabel = "";
+                            showPin();
                             status.setText(R.string.scan_help);
                             saveDraft();
                         }).show());
@@ -183,6 +227,14 @@ public class ScanArticleActivity extends CloudActivity {
         if (!validDraft()) return;
         Map<String, Object> value = CloudGroups.entry(currentUid, articleText.getText().toString().trim());
         value.put("title", title.getText().toString().trim());
+        value.put("tag", selectedTag());
+        if (pinLat != null && pinLon != null) {
+            // A pin the author placed wins over the phone's position.
+            value.put("geo", geo(pinLat, pinLon));
+            if (!pinLabel.isEmpty()) value.put("location", pinLabel);
+            publish(room, value);
+            return;
+        }
         if (!attachLocation.isChecked() || !LocationHelper.hasPermission(this)) {
             publish(room, value);
             return;
@@ -195,8 +247,64 @@ public class ScanArticleActivity extends CloudActivity {
             if (isFinishing()) return;
             String label = place == null ? "" : place.fullLabel();
             if (!label.isEmpty()) value.put("location", label);
+            // The phone's position is rounded to about a kilometre before it is shared.
+            if (place != null) value.put("geo", geo(Math.round(place.lat * 100) / 100.0, Math.round(place.lon * 100) / 100.0));
             publish(room, value);
         });
+    }
+
+    private void addTagChips(ChipGroup group, ArticleTag[] tags, ArticleTag selected) {
+        for (ArticleTag tag : tags) {
+            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_interest_chip, group, false);
+            chip.setId(View.generateViewId());
+            chip.setText(group == kindGroup && tag == ArticleTag.NEWS ? getString(R.string.tag_general) : getString(tag.labelRes));
+            chip.setTag(tag.key);
+            group.addView(chip);
+            if (tag == selected) group.check(chip.getId());
+        }
+        if (group.getCheckedChipId() == View.NO_ID) group.check(group.getChildAt(0).getId());
+    }
+
+    /** Fills the tag chips for the chosen realm. The News sub-categories exist only on the Surface. */
+    private void rebuildTags(boolean beneath, ArticleTag selected) {
+        tagGroup.removeAllViews();
+        kindGroup.removeAllViews();
+        ArticleTag top = selected == null ? null : selected.news ? ArticleTag.NEWS : selected;
+        addTagChips(tagGroup, ArticleTag.top(beneath), top != null && top.beneath == beneath ? top : null);
+        addTagChips(kindGroup, ArticleTag.NEWS_KINDS,
+                selected != null && selected.news ? selected : ArticleTag.NEWS);
+        showKinds();
+    }
+
+    private void showKinds() {
+        boolean beneath = realmGroup.getCheckedButtonId() == R.id.realmBeneath;
+        kindGroup.setVisibility(!beneath && ArticleTag.NEWS.key.equals(chipKey(tagGroup))
+                ? View.VISIBLE : View.GONE);
+    }
+
+    private String chipKey(ChipGroup group) {
+        Chip chip = findViewById(group.getCheckedChipId());
+        return chip == null ? ArticleTag.NEWS.key : (String) chip.getTag();
+    }
+
+    private String selectedTag() {
+        String top = chipKey(tagGroup);
+        boolean beneath = realmGroup.getCheckedButtonId() == R.id.realmBeneath;
+        return !beneath && ArticleTag.NEWS.key.equals(top) ? chipKey(kindGroup) : top;
+    }
+
+    private static Map<String, Object> geo(double lat, double lon) {
+        Map<String, Object> geo = new java.util.HashMap<>();
+        geo.put("lat", lat);
+        geo.put("lon", lon);
+        return geo;
+    }
+
+    private void showPin() {
+        TextView label = findViewById(R.id.scanPinLabel);
+        boolean has = pinLat != null && pinLon != null;
+        label.setVisibility(has ? View.VISIBLE : View.GONE);
+        label.setText(getString(R.string.pin_chosen, pinLabel.isEmpty() ? getString(R.string.pin_unnamed) : pinLabel));
     }
 
     private void publish(DatabaseReference room, Map<String, Object> value) {
@@ -214,7 +322,15 @@ public class ScanArticleActivity extends CloudActivity {
     }
 
     private void saveDraft() {
-        draft.edit().putString("title", title.getText().toString())
+        SharedPreferences.Editor editor = draft.edit();
+        if (pinLat != null && pinLon != null) {
+            editor.putLong("pin_lat", Double.doubleToRawLongBits(pinLat))
+                    .putLong("pin_lon", Double.doubleToRawLongBits(pinLon)).putString("pin_label", pinLabel);
+        } else {
+            editor.remove("pin_lat").remove("pin_lon").remove("pin_label");
+        }
+        editor.apply();
+        draft.edit().putString("tag", selectedTag()).putString("title", title.getText().toString())
                 .putString("text", articleText.getText().toString()).apply();
     }
 

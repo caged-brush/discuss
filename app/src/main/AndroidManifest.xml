@@ -22,6 +22,12 @@
             android:name=".VerifyEmailActivity"
             android:exported="false" />
         <activity
+            android:name=".PinPickerActivity"
+            android:exported="false" />
+        <activity
+            android:name=".NearbyActivity"
+            android:exported="false" />
+        <activity
             android:name=".NewsMapActivity"
             android:exported="false" />
         <activity

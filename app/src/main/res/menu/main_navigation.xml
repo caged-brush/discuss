@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/navNews" android:icon="@drawable/ic_nav_news" android:title="@string/news_title" />
+    <item android:id="@+id/navMap" android:icon="@drawable/ic_nav_map" android:title="@string/map_tab" />
     <item android:id="@+id/navGroups" android:icon="@drawable/ic_nav_groups" android:title="@string/groups_title" />
     <item android:id="@+id/navContacts" android:icon="@drawable/ic_nav_contacts" android:title="@string/contacts_title" />
     <item android:id="@+id/navProfile" android:icon="@drawable/ic_nav_profile" android:title="@string/profile_title" />

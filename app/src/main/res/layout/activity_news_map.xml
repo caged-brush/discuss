@@ -16,6 +16,39 @@
             android:layout_height="match_parent"
             android:contentDescription="@string/map_description" />
 
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/mapLayers"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="8dp"
+            android:background="?attr/colorSurface"
+            app:selectionRequired="true"
+            app:singleSelection="true"
+            xmlns:app="http://schemas.android.com/apk/res-auto">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/layerReal"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/layer_real" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/layerLegends"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/layer_legends" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/layerBoth"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/layer_both" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/mapLocate"
             style="@style/Widget.Material3.Button.TonalButton"

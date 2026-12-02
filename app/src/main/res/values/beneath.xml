@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Beneath realm is always dark, whatever the system mode: violet-black with amber candlelight. -->
+<resources>
+    <color name="beneath_primary">#FFB9A0FF</color>
+    <color name="beneath_on_primary">#FF25104F</color>
+    <color name="beneath_primary_container">#FF3B2A6B</color>
+    <color name="beneath_on_primary_container">#FFE7DDFF</color>
+    <color name="beneath_secondary">#FFE2B974</color>
+    <color name="beneath_on_secondary">#FF3A2A05</color>
+    <color name="beneath_secondary_container">#FF4D3A12</color>
+    <color name="beneath_on_secondary_container">#FFFFE3A8</color>
+    <color name="beneath_surface">#FF0E0B17</color>
+    <color name="beneath_on_surface">#FFEAE5F6</color>
+    <color name="beneath_on_surface_variant">#FFBEB6D3</color>
+    <color name="beneath_surface_container_low">#FF161126</color>
+    <color name="beneath_surface_container">#FF1D1731</color>
+    <color name="beneath_surface_container_high">#FF261E40</color>
+    <color name="beneath_outline">#FF8B83A0</color>
+    <color name="beneath_outline_variant">#FF3A3252</color>
+</resources>

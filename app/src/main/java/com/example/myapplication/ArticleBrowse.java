@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.lifecycle.ViewModelProvider;
@@ -12,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -57,10 +59,10 @@ public class ArticleBrowse extends SignedInActivity {
             }
         });
         if (savedInstanceState != null) userRefresh = savedInstanceState.getBoolean("userRefresh");
+        setUpRealm();
+        showDisclosureOnce();
         buildInterestChips();
 
-        findViewById(R.id.newsMapButton).setOnClickListener(view ->
-                startActivity(new Intent(this, NewsMapActivity.class)));
         sourceButton = findViewById(R.id.newsSourceButton);
         sourceButton.setOnClickListener(view -> showSourceDialog());
         updateSourceButton();
@@ -92,6 +94,68 @@ public class ArticleBrowse extends SignedInActivity {
         if (news.getFeed().getValue() == null) news.fetchArticles(NewsRecommendations.QUERY);
     }
 
+    /** People who signed up before the notice existed see it once, so nobody misses it. */
+    private void showDisclosureOnce() {
+        android.content.SharedPreferences prefs = getSharedPreferences("disclosure", MODE_PRIVATE);
+        if (prefs.getBoolean("accepted", false)) return;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.disclosure_title)
+                .setMessage(R.string.disclosure_body)
+                .setCancelable(false)
+                .setPositiveButton(R.string.disclosure_accept, (dialog, item) ->
+                        prefs.edit().putBoolean("accepted", true).apply())
+                .show();
+    }
+
+    /** Surface / Beneath switch. Beneath recolors the whole app, so choosing it recreates the screen. */
+    private void setUpRealm() {
+        boolean beneath = Realm.beneath(this);
+        MaterialButtonToggleGroup toggle = findViewById(R.id.realmToggle);
+        toggle.check(beneath ? R.id.realmBeneath : R.id.realmSurface);
+        toggle.addOnButtonCheckedListener((group, id, checked) -> {
+            boolean wantsBeneath = id == R.id.realmBeneath;
+            if (!checked || wantsBeneath == Realm.beneath(this)) return;
+            Realm.set(this, wantsBeneath);
+            recreate();
+        });
+        findViewById(R.id.newsControls).setVisibility(beneath ? View.GONE : View.VISIBLE);
+        recycler.setVisibility(beneath ? View.GONE : View.VISIBLE);
+        findViewById(R.id.beneathScroll).setVisibility(beneath ? View.VISIBLE : View.GONE);
+        if (beneath) findViewById(R.id.articleStatus).setVisibility(View.GONE);
+    }
+
+    private void loadBeneath() {
+        TextView status = findViewById(R.id.beneathStatus);
+        LinearLayout list = findViewById(R.id.beneathList);
+        status.setText(R.string.beneath_loading);
+        status.setVisibility(View.VISIBLE);
+        BeneathLoader.load(currentUid, posts -> {
+            if (isFinishing() || !Realm.beneath(this)) return;
+            list.removeAllViews();
+            if (posts == null) {
+                status.setText(R.string.beneath_failed);
+                return;
+            }
+            status.setVisibility(posts.isEmpty() ? View.VISIBLE : View.GONE);
+            status.setText(R.string.beneath_empty);
+            for (BeneathLoader.Post post : posts) {
+                View card = getLayoutInflater().inflate(R.layout.item_beneath_post, list, false);
+                ((TextView) card.findViewById(R.id.beneathTag)).setText(post.tag.display(this));
+                ((TextView) card.findViewById(R.id.beneathTitle)).setText(post.title);
+                String text = post.text == null ? "" : post.text.trim();
+                ((TextView) card.findViewById(R.id.beneathExcerpt))
+                        .setText(text.length() > 220 ? text.substring(0, 220) + "…" : text);
+                ((TextView) card.findViewById(R.id.beneathMeta))
+                        .setText(getString(R.string.beneath_post_meta, post.roomName));
+                card.setOnClickListener(view -> startActivity(CloudGroups.address(
+                        new Intent(this, ScannedArticleActivity.class),
+                        CloudGroups.root().child("syncedGroups").child(post.owner).child(post.room))
+                        .putExtra(CloudGroups.ARTICLE, post.id)));
+                list.addView(card);
+            }
+        });
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -102,6 +166,7 @@ public class ArticleBrowse extends SignedInActivity {
     protected void onResume() {
         super.onResume();
         if (isFinishing()) return;
+        if (Realm.beneath(this)) loadBeneath();
         updateRanking();
         // Keep "Updated 5 min ago" honest when the reader comes back to the tab.
         News_Fetcher.Feed feed = news.getFeed().getValue();

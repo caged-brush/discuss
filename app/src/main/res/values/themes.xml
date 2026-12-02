@@ -225,4 +225,142 @@
         <item name="android:minWidth">48dp</item>
         <item name="android:minHeight">48dp</item>
     </style>
+
+    <!-- Selectable color themes, applied over Theme.MyApplication by ThemeColors. -->
+    <style name="ThemeOverlay.Discuss.Ocean" parent="">
+        <item name="colorPrimary">@color/ocean_primary</item>
+        <item name="colorOnPrimary">@color/ocean_on_primary</item>
+        <item name="colorPrimaryContainer">@color/ocean_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/ocean_on_primary_container</item>
+        <item name="colorSecondary">@color/ocean_secondary</item>
+        <item name="colorOnSecondary">@color/ocean_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/ocean_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/ocean_on_secondary_container</item>
+        <item name="colorSurface">@color/ocean_surface</item>
+        <item name="colorOnSurface">@color/ocean_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/ocean_on_surface_variant</item>
+        <item name="colorSurfaceContainerLow">@color/ocean_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/ocean_surface_container</item>
+        <item name="colorOutline">@color/ocean_outline</item>
+        <item name="colorOutlineVariant">@color/ocean_outline_variant</item>
+        <item name="android:windowBackground">@color/ocean_surface</item>
+        <item name="android:colorBackground">@color/ocean_surface</item>
+        <item name="android:textColorPrimary">@color/ocean_on_surface</item>
+        <item name="android:textColorSecondary">@color/ocean_on_surface_variant</item>
+    </style>
+
+    <style name="ThemeOverlay.Discuss.Sunset" parent="">
+        <item name="colorPrimary">@color/sunset_primary</item>
+        <item name="colorOnPrimary">@color/sunset_on_primary</item>
+        <item name="colorPrimaryContainer">@color/sunset_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/sunset_on_primary_container</item>
+        <item name="colorSecondary">@color/sunset_secondary</item>
+        <item name="colorOnSecondary">@color/sunset_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/sunset_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/sunset_on_secondary_container</item>
+        <item name="colorSurface">@color/sunset_surface</item>
+        <item name="colorOnSurface">@color/sunset_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/sunset_on_surface_variant</item>
+        <item name="colorSurfaceContainerLow">@color/sunset_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/sunset_surface_container</item>
+        <item name="colorOutline">@color/sunset_outline</item>
+        <item name="colorOutlineVariant">@color/sunset_outline_variant</item>
+        <item name="android:windowBackground">@color/sunset_surface</item>
+        <item name="android:colorBackground">@color/sunset_surface</item>
+        <item name="android:textColorPrimary">@color/sunset_on_surface</item>
+        <item name="android:textColorSecondary">@color/sunset_on_surface_variant</item>
+    </style>
+
+    <style name="ThemeOverlay.Discuss.Plum" parent="">
+        <item name="colorPrimary">@color/plum_primary</item>
+        <item name="colorOnPrimary">@color/plum_on_primary</item>
+        <item name="colorPrimaryContainer">@color/plum_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/plum_on_primary_container</item>
+        <item name="colorSecondary">@color/plum_secondary</item>
+        <item name="colorOnSecondary">@color/plum_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/plum_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/plum_on_secondary_container</item>
+        <item name="colorSurface">@color/plum_surface</item>
+        <item name="colorOnSurface">@color/plum_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/plum_on_surface_variant</item>
+        <item name="colorSurfaceContainerLow">@color/plum_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/plum_surface_container</item>
+        <item name="colorOutline">@color/plum_outline</item>
+        <item name="colorOutlineVariant">@color/plum_outline_variant</item>
+        <item name="android:windowBackground">@color/plum_surface</item>
+        <item name="android:colorBackground">@color/plum_surface</item>
+        <item name="android:textColorPrimary">@color/plum_on_surface</item>
+        <item name="android:textColorSecondary">@color/plum_on_surface_variant</item>
+    </style>
+
+    <style name="ThemeOverlay.Discuss.Rose" parent="">
+        <item name="colorPrimary">@color/rose_primary</item>
+        <item name="colorOnPrimary">@color/rose_on_primary</item>
+        <item name="colorPrimaryContainer">@color/rose_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/rose_on_primary_container</item>
+        <item name="colorSecondary">@color/rose_secondary</item>
+        <item name="colorOnSecondary">@color/rose_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/rose_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/rose_on_secondary_container</item>
+        <item name="colorSurface">@color/rose_surface</item>
+        <item name="colorOnSurface">@color/rose_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/rose_on_surface_variant</item>
+        <item name="colorSurfaceContainerLow">@color/rose_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/rose_surface_container</item>
+        <item name="colorOutline">@color/rose_outline</item>
+        <item name="colorOutlineVariant">@color/rose_outline_variant</item>
+        <item name="android:windowBackground">@color/rose_surface</item>
+        <item name="android:colorBackground">@color/rose_surface</item>
+        <item name="android:textColorPrimary">@color/rose_on_surface</item>
+        <item name="android:textColorSecondary">@color/rose_on_surface_variant</item>
+    </style>
+
+    <style name="ThemeOverlay.Discuss.Graphite" parent="">
+        <item name="colorPrimary">@color/graphite_primary</item>
+        <item name="colorOnPrimary">@color/graphite_on_primary</item>
+        <item name="colorPrimaryContainer">@color/graphite_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/graphite_on_primary_container</item>
+        <item name="colorSecondary">@color/graphite_secondary</item>
+        <item name="colorOnSecondary">@color/graphite_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/graphite_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/graphite_on_secondary_container</item>
+        <item name="colorSurface">@color/graphite_surface</item>
+        <item name="colorOnSurface">@color/graphite_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/graphite_on_surface_variant</item>
+        <item name="colorSurfaceContainerLow">@color/graphite_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/graphite_surface_container</item>
+        <item name="colorOutline">@color/graphite_outline</item>
+        <item name="colorOutlineVariant">@color/graphite_outline_variant</item>
+        <item name="android:windowBackground">@color/graphite_surface</item>
+        <item name="android:colorBackground">@color/graphite_surface</item>
+        <item name="android:textColorPrimary">@color/graphite_on_surface</item>
+        <item name="android:textColorSecondary">@color/graphite_on_surface_variant</item>
+    </style>
+
+    <!-- The Beneath realm: dark in every system mode. Applied by ThemeColors while Beneath is chosen. -->
+    <style name="ThemeOverlay.Discuss.Beneath" parent="">
+        <item name="colorPrimary">@color/beneath_primary</item>
+        <item name="colorOnPrimary">@color/beneath_on_primary</item>
+        <item name="colorPrimaryContainer">@color/beneath_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/beneath_on_primary_container</item>
+        <item name="colorSecondary">@color/beneath_secondary</item>
+        <item name="colorOnSecondary">@color/beneath_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/beneath_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/beneath_on_secondary_container</item>
+        <item name="colorSurface">@color/beneath_surface</item>
+        <item name="colorOnSurface">@color/beneath_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/beneath_on_surface_variant</item>
+        <item name="colorSurfaceContainerLow">@color/beneath_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/beneath_surface_container</item>
+        <item name="colorOutline">@color/beneath_outline</item>
+        <item name="colorOutlineVariant">@color/beneath_outline_variant</item>
+        <item name="colorSurfaceContainerHigh">@color/beneath_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/beneath_surface_container_high</item>
+        <item name="colorSurfaceVariant">@color/beneath_surface_container_high</item>
+        <item name="android:windowBackground">@color/beneath_surface</item>
+        <item name="android:colorBackground">@color/beneath_surface</item>
+        <item name="android:textColorPrimary">@color/beneath_on_surface</item>
+        <item name="android:textColorSecondary">@color/beneath_on_surface_variant</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

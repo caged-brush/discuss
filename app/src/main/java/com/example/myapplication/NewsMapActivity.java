@@ -1,5 +1,6 @@
 package com.example.myapplication;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
@@ -18,6 +19,7 @@ import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
+import org.osmdroid.views.overlay.TilesOverlay;
 
 import java.io.File;
 import java.io.IOException;
@@ -38,6 +40,9 @@ public class NewsMapActivity extends SignedInActivity {
 
     private MapView map;
     private Marker marker;
+    private MaterialButtonToggleGroup layerGroup;
+    private List<BeneathLoader.Post> posts = new ArrayList<>();
+    private final List<Marker> pins = new ArrayList<>();
     private MaterialButtonToggleGroup scaleGroup;
     private MaterialButtonToggleGroup kindGroup;
     private TextView placeLabel;
@@ -62,7 +67,7 @@ public class NewsMapActivity extends SignedInActivity {
         File cache = new File(getCacheDir(), "osmdroid");
         Configuration.getInstance().setOsmdroidBasePath(cache);
         Configuration.getInstance().setOsmdroidTileCache(new File(cache, "tiles"));
-        ScreenLayout.showPage(this, R.layout.activity_news_map, getString(R.string.map_title));
+        ScreenLayout.showTab(this, R.layout.activity_news_map, R.id.navMap);
 
         placeLabel = findViewById(R.id.mapPlace);
         status = findViewById(R.id.mapStatus);
@@ -97,6 +102,12 @@ public class NewsMapActivity extends SignedInActivity {
             return false;
         });
 
+        if (Realm.beneath(this)) map.getOverlayManager().getTilesOverlay().setColorFilter(TilesOverlay.INVERT_COLORS);
+        layerGroup = findViewById(R.id.mapLayers);
+        layerGroup.check(R.id.layerBoth);
+        layerGroup.addOnButtonCheckedListener((group, id, checked) -> {
+            if (checked) showPins();
+        });
         scaleGroup.check(R.id.scaleCountry);
         kindGroup.check(R.id.kindNews);
         MaterialButtonToggleGroup.OnButtonCheckedListener again = (group, id, checked) -> {
@@ -110,6 +121,54 @@ public class NewsMapActivity extends SignedInActivity {
         findViewById(R.id.mapLocate).setOnClickListener(view -> useMyLocation());
         status.setText(R.string.map_hint);
         if (LocationHelper.hasPermission(this)) useMyLocation();
+    }
+
+    /** Pins for the posts in the user's groups: real events and legends, filtered by the layer switch. */
+    private void loadPins() {
+        BeneathLoader.load(currentUid, false, loaded -> {
+            if (isFinishing() || loaded == null) return;
+            posts = loaded;
+            showPins();
+        });
+    }
+
+    private void showPins() {
+        if (map == null) return;
+        map.getOverlays().removeAll(pins);
+        pins.clear();
+        int layer = layerGroup.getCheckedButtonId();
+        for (BeneathLoader.Post post : posts) {
+            if (post.lat == null || post.lon == null) continue;
+            boolean legend = post.tag.beneath;
+            if (layer == R.id.layerReal && legend || layer == R.id.layerLegends && !legend) continue;
+            Marker pin = new Marker(map);
+            pin.setPosition(new GeoPoint(post.lat, post.lon));
+            pin.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            pin.setIcon(androidx.core.content.ContextCompat.getDrawable(this,
+                    legend ? R.drawable.ic_pin_legend : R.drawable.ic_pin_real));
+            pin.setOnMarkerClickListener((marker, view) -> {
+                showPost(post, legend);
+                return true;
+            });
+            pins.add(pin);
+            map.getOverlays().add(pin);
+        }
+        map.invalidate();
+    }
+
+    private void showPost(BeneathLoader.Post post, boolean legend) {
+        String text = post.text == null ? "" : post.text.trim();
+        String excerpt = text.length() > 280 ? text.substring(0, 280) + "…" : text;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(post.title)
+                .setMessage(post.tag.display(this) + (post.location == null ? "" : "\n📍 " + post.location)
+                        + "\n\n" + excerpt)
+                .setPositiveButton(R.string.pin_open, (dialog, item) -> startActivity(CloudGroups.address(
+                        new Intent(this, ScannedArticleActivity.class),
+                        CloudGroups.root().child("syncedGroups").child(post.owner).child(post.room))
+                        .putExtra(CloudGroups.ARTICLE, post.id)))
+                .setNegativeButton(R.string.pin_close, null)
+                .show();
     }
 
     private int scale() {
@@ -211,7 +270,10 @@ public class NewsMapActivity extends SignedInActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (map != null) map.onResume();
+        if (map != null) {
+            map.onResume();
+            loadPins();
+        }
     }
 
     @Override
