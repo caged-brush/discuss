@@ -1,0 +1,229 @@
+package com.example.myapplication;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.kwabenaberko.newsapilib.models.Article;
+
+import org.osmdroid.config.Configuration;
+import org.osmdroid.events.MapEventsReceiver;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.MapEventsOverlay;
+import org.osmdroid.views.overlay.Marker;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Tap the map to read news and events for that spot. The scale buttons choose how wide the search
+ * is: the country, the region (state or province) or the town around the tap.
+ */
+public class NewsMapActivity extends SignedInActivity {
+    private static final int[] ZOOM = {4, 7, 11};
+    private static final ExecutorService IO = Executors.newCachedThreadPool();
+
+    private MapView map;
+    private Marker marker;
+    private MaterialButtonToggleGroup scaleGroup;
+    private MaterialButtonToggleGroup kindGroup;
+    private TextView placeLabel;
+    private TextView status;
+    private View progress;
+    private ArticleBrowseRecyclerAdapter adapter;
+    private Place place;
+    /** Bumped on every request so a slow answer for an earlier tap cannot overwrite a newer one. */
+    private int generation;
+
+    private final ActivityResultLauncher<String[]> locationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), granted -> {
+                if (LocationHelper.hasPermission(this)) useMyLocation();
+                else status.setText(R.string.map_location_denied);
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
+        Configuration.getInstance().setUserAgentValue(getPackageName());
+        File cache = new File(getCacheDir(), "osmdroid");
+        Configuration.getInstance().setOsmdroidBasePath(cache);
+        Configuration.getInstance().setOsmdroidTileCache(new File(cache, "tiles"));
+        ScreenLayout.showPage(this, R.layout.activity_news_map, getString(R.string.map_title));
+
+        placeLabel = findViewById(R.id.mapPlace);
+        status = findViewById(R.id.mapStatus);
+        progress = findViewById(R.id.mapProgress);
+        scaleGroup = findViewById(R.id.mapScale);
+        kindGroup = findViewById(R.id.mapKind);
+        RecyclerView list = findViewById(R.id.mapResults);
+        adapter = new ArticleBrowseRecyclerAdapter();
+        list.setAdapter(adapter);
+
+        map = findViewById(R.id.mapView);
+        map.setTileSource(TileSourceFactory.MAPNIK);
+        map.setMultiTouchControls(true);
+        map.setMinZoomLevel(2.0);
+        map.getController().setZoom(3.0);
+        map.getController().setCenter(new GeoPoint(30.0, 0.0));
+        map.getOverlays().add(new MapEventsOverlay(new MapEventsReceiver() {
+            @Override
+            public boolean singleTapConfirmedHelper(GeoPoint point) {
+                select(point.getLatitude(), point.getLongitude(), false);
+                return true;
+            }
+
+            @Override
+            public boolean longPressHelper(GeoPoint point) {
+                return false;
+            }
+        }));
+        // Touching the map must not scroll the page underneath it.
+        map.setOnTouchListener((view, event) -> {
+            view.getParent().requestDisallowInterceptTouchEvent(true);
+            return false;
+        });
+
+        scaleGroup.check(R.id.scaleCountry);
+        kindGroup.check(R.id.kindNews);
+        MaterialButtonToggleGroup.OnButtonCheckedListener again = (group, id, checked) -> {
+            if (checked && place != null) {
+                if (group == scaleGroup) zoomForScale();
+                search();
+            }
+        };
+        scaleGroup.addOnButtonCheckedListener(again);
+        kindGroup.addOnButtonCheckedListener(again);
+        findViewById(R.id.mapLocate).setOnClickListener(view -> useMyLocation());
+        status.setText(R.string.map_hint);
+        if (LocationHelper.hasPermission(this)) useMyLocation();
+    }
+
+    private int scale() {
+        int id = scaleGroup.getCheckedButtonId();
+        return id == R.id.scaleLocal ? Place.LOCAL : id == R.id.scaleRegion ? Place.REGION : Place.COUNTRY;
+    }
+
+    private void zoomForScale() {
+        map.getController().animateTo(new GeoPoint(place.lat, place.lon), (double) ZOOM[scale()], 600L);
+    }
+
+    private void useMyLocation() {
+        if (!LocationHelper.hasPermission(this)) {
+            locationPermission.launch(LocationHelper.PERMISSIONS);
+            return;
+        }
+        status.setText(R.string.map_locating);
+        LocationHelper.find(this, location -> {
+            if (location == null) {
+                status.setText(R.string.map_location_unavailable);
+                return;
+            }
+            scaleGroup.check(R.id.scaleLocal);
+            select(location.getLatitude(), location.getLongitude(), true);
+        });
+    }
+
+    /** Names the tapped point, drops the marker and loads its news. */
+    private void select(double lat, double lon, boolean zoom) {
+        int request = ++generation;
+        showMarker(lat, lon);
+        progress.setVisibility(View.VISIBLE);
+        status.setText(R.string.map_finding_place);
+        IO.execute(() -> {
+            Place found;
+            try {
+                found = PlaceLookup.reverse(lat, lon);
+            } catch (IOException e) {
+                found = null;
+            }
+            Place result = found;
+            runOnUiThread(() -> {
+                if (isFinishing() || request != generation) return;
+                if (result == null || result.name(Place.COUNTRY) == null) {
+                    progress.setVisibility(View.GONE);
+                    status.setText(result == null ? R.string.map_place_failed : R.string.map_no_place);
+                    return;
+                }
+                place = result;
+                if (zoom) zoomForScale();
+                search();
+            });
+        });
+    }
+
+    private void showMarker(double lat, double lon) {
+        if (marker == null) {
+            marker = new Marker(map);
+            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            map.getOverlays().add(marker);
+        }
+        marker.setPosition(new GeoPoint(lat, lon));
+        map.invalidate();
+    }
+
+    private void search() {
+        int request = ++generation;
+        String name = place.name(scale());
+        placeLabel.setText(getString(R.string.map_place_label, name));
+        boolean events = kindGroup.getCheckedButtonId() == R.id.kindEvents;
+        String query = "\"" + name.replace("\"", "") + "\"" + (events ? " AND events" : "");
+        progress.setVisibility(View.VISIBLE);
+        status.setText(R.string.map_loading);
+        IO.execute(() -> {
+            List<Article> articles = new ArrayList<>();
+            boolean failed = false;
+            try {
+                Set<String> urls = new HashSet<>();
+                for (NewsItem item : NewsHub.shared().search(query, 50)) {
+                    if (ArticleView.isArticleUrl(item.url) && urls.add(item.url)) {
+                        articles.add(News_Fetcher.toArticle(item));
+                    }
+                }
+            } catch (IOException e) {
+                failed = true;
+            }
+            boolean error = failed;
+            runOnUiThread(() -> {
+                if (isFinishing() || request != generation) return;
+                progress.setVisibility(View.GONE);
+                adapter.submitList(articles);
+                if (error) status.setText(R.string.map_news_failed);
+                else if (articles.isEmpty()) status.setText(R.string.map_no_news);
+                status.setVisibility(error || articles.isEmpty() ? View.VISIBLE : View.GONE);
+            });
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (map != null) map.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (map != null) map.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        generation++;
+        if (map != null) map.onDetach();
+        super.onDestroy();
+    }
+}

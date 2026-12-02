@@ -59,6 +59,8 @@ public class ArticleBrowse extends SignedInActivity {
         if (savedInstanceState != null) userRefresh = savedInstanceState.getBoolean("userRefresh");
         buildInterestChips();
 
+        findViewById(R.id.newsMapButton).setOnClickListener(view ->
+                startActivity(new Intent(this, NewsMapActivity.class)));
         sourceButton = findViewById(R.id.newsSourceButton);
         sourceButton.setOnClickListener(view -> showSourceDialog());
         updateSourceButton();

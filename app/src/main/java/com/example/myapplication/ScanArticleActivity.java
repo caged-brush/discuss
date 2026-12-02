@@ -5,7 +5,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.widget.CheckBox;
 import android.widget.EditText;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -24,6 +26,12 @@ import java.io.IOException;
 import java.util.Map;
 
 public class ScanArticleActivity extends CloudActivity {
+    private CheckBox attachLocation;
+    private final ActivityResultLauncher<String[]> locationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), granted -> {
+                if (!LocationHelper.hasPermission(this) && attachLocation != null) attachLocation.setChecked(false);
+            });
+
     private SharedPreferences draft;
     private EditText title;
     private EditText articleText;
@@ -64,6 +72,15 @@ public class ScanArticleActivity extends CloudActivity {
         articleText.setText(draft.getString("text", ""));
         if (state != null && state.getString("cameraPhoto") != null) {
             cameraPhoto = Uri.parse(state.getString("cameraPhoto"));
+        }
+        attachLocation = findViewById(R.id.scanAttachLocation);
+        attachLocation.setChecked(draft.getBoolean("attach_location", true));
+        attachLocation.setOnCheckedChangeListener((box, checked) -> {
+            draft.edit().putBoolean("attach_location", checked).apply();
+            if (checked && !LocationHelper.hasPermission(this)) locationPermission.launch(LocationHelper.PERMISSIONS);
+        });
+        if (attachLocation.isChecked() && !LocationHelper.hasPermission(this)) {
+            locationPermission.launch(LocationHelper.PERMISSIONS);
         }
         findViewById(R.id.scanCamera).setOnClickListener(view -> takePhoto());
         findViewById(R.id.scanImport).setOnClickListener(view -> {
@@ -166,6 +183,23 @@ public class ScanArticleActivity extends CloudActivity {
         if (!validDraft()) return;
         Map<String, Object> value = CloudGroups.entry(currentUid, articleText.getText().toString().trim());
         value.put("title", title.getText().toString().trim());
+        if (!attachLocation.isChecked() || !LocationHelper.hasPermission(this)) {
+            publish(room, value);
+            return;
+        }
+        // Add where the article was posted from; a missing position never blocks the share.
+        View shareButton = findViewById(R.id.scanShare);
+        shareButton.setEnabled(false);
+        status.setText(R.string.scan_locating);
+        LocationHelper.findPlace(this, place -> {
+            if (isFinishing()) return;
+            String label = place == null ? "" : place.fullLabel();
+            if (!label.isEmpty()) value.put("location", label);
+            publish(room, value);
+        });
+    }
+
+    private void publish(DatabaseReference room, Map<String, Object> value) {
         DatabaseReference article = room.child("articles").push();
         article.setValue(value, this::writeResult);
         startActivity(CloudGroups.address(new Intent(this, ScannedArticleActivity.class), room)

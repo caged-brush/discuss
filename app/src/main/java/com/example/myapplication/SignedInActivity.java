@@ -23,6 +23,12 @@ abstract class SignedInActivity extends AppCompatActivity {
             finish();
             return;
         }
+        if (!user.isEmailVerified()) {
+            startActivity(new Intent(this, VerifyEmailActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            finish();
+            return;
+        }
         currentUid = user.getUid();
         db = new DBHandler(this);
         db.ensureUser(currentUid, user.getDisplayName());

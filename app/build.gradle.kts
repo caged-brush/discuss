@@ -99,6 +99,7 @@ android {
 
 dependencies {
     implementation(libs.news.api)
+    implementation(libs.osmdroid)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.database)

@@ -121,8 +121,11 @@ public class CloudGroupActivity extends CloudActivity {
         for (Shown item : shown) {
             DataSnapshot entry = item.snapshot;
             if (item.article) {
+                String location = entry.child("location").getValue(String.class);
+                String cardTitle = entry.child("title").getValue(String.class);
+                if (location != null && !location.isEmpty()) cardTitle += "\n📍 " + location;
                 labels.add(getString(R.string.cloud_article_card, sender(entry),
-                        entry.child("title").getValue(String.class),
+                        cardTitle,
                         excerpt(entry.child("text").getValue(String.class))));
             } else {
                 labels.add(getString(R.string.cloud_message_display, sender(entry),

@@ -189,6 +189,11 @@ public class DBHandler extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX messages_by_discussion ON messages(parent_message_id, message_id)");
     }
 
+    /** Removes the account's local data. Foreign keys cascade to contacts, groups, articles and messages. */
+    public void deleteUser(String uid) {
+        getWritableDatabase().delete("users", "uid = ?", new String[]{uid});
+    }
+
     public void ensureUser(String uid, String displayName) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();

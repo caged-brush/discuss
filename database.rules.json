@@ -37,6 +37,7 @@
               "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 160" },
               "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30000" },
               "createdAt": { ".validate": "newData.isNumber()" },
+              "location": { ".validate": "newData.isString() && newData.val().length <= 200" },
               "$other": { ".validate": false }
             }
           },

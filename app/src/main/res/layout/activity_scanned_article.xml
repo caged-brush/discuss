@@ -26,6 +26,14 @@
             android:textAppearance="@style/TextAppearance.Discuss.Heading" />
 
         <TextView
+            android:id="@+id/scannedLocation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textAppearance="@style/TextAppearance.Discuss.Supporting"
+            android:visibility="gone" />
+
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginVertical="8dp"

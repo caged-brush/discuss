@@ -12,6 +12,7 @@ protoliteWellKnownTypes = "19.0.0"
 firebaseBom = "35.2.0"
 newsApi = "1.0.2"
 lifecycle = "2.11.0"
+osmdroid = "6.1.20"
 
 [libraries]
 news-api = { module = "com.github.KwabenBerko:News-API-Java", version.ref = "newsApi" }
@@ -19,6 +20,7 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-database = { module = "com.google.firebase:firebase-database" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
+osmdroid = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroid" }
 lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
 lifecycle-livedata = { module = "androidx.lifecycle:lifecycle-livedata", version.ref = "lifecycle" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

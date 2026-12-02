@@ -9,6 +9,7 @@ import android.text.style.ForegroundColorSpan;
 import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -48,6 +49,10 @@ public class ScannedArticleActivity extends CloudActivity {
             TextView heading = findViewById(R.id.scannedHeading);
             String title = snapshot.child("title").getValue(String.class);
             heading.setText(title == null ? getString(R.string.cloud_article_loading) : title);
+            TextView where = findViewById(R.id.scannedLocation);
+            String location = snapshot.child("location").getValue(String.class);
+            where.setVisibility(location == null || location.isEmpty() ? View.GONE : View.VISIBLE);
+            where.setText(getString(R.string.article_posted_from, location));
             articleText = snapshot.child("text").getValue(String.class);
             renderNotes();
         });

@@ -113,10 +113,9 @@ public class Login extends AppCompatActivity {
     }
 
     private void updateUI() {
-        Intent intent = new Intent(
-                Login.this,
-                ArticleBrowse.class
-        );
+        FirebaseUser user = auth.getCurrentUser();
+        Intent intent = new Intent(Login.this,
+                user != null && !user.isEmailVerified() ? VerifyEmailActivity.class : ArticleBrowse.class);
 
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();

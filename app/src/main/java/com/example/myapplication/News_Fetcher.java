@@ -86,7 +86,7 @@ public class News_Fetcher extends ViewModel implements NewsSource {
         });
     }
 
-    private static Article toArticle(NewsItem item) {
+    static Article toArticle(NewsItem item) {
         Article article = new Article();
         Source source = new Source();
         source.setName(item.source);

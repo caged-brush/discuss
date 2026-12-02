@@ -151,7 +151,10 @@ public class Signup extends AppCompatActivity {
                                     ).show();
                                 }
 
-                                openArticleBrowse();
+                                startActivity(new Intent(Signup.this, VerifyEmailActivity.class)
+                                        .putExtra("send", true)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                                finish();
                             });
                 });
     }
@@ -168,10 +171,4 @@ public class Signup extends AppCompatActivity {
         return missing;
     }
 
-    private void openArticleBrowse() {
-        Intent intent =
-                new Intent(Signup.this, ArticleBrowse.class);
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        finish();
-    }
 }

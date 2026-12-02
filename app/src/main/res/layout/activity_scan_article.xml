@@ -99,6 +99,12 @@
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/screen_padding"
         android:paddingVertical="4dp">
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/scanAttachLocation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/scan_attach_location" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/scanShare"
             android:layout_width="match_parent"

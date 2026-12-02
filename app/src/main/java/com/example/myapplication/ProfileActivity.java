@@ -4,14 +4,20 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.view.View;
+import android.text.InputType;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RatingBar;
 import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.FirebaseDatabase;
 
 import java.util.List;
 
@@ -62,6 +68,9 @@ public class ProfileActivity extends SignedInActivity {
             startActivity(new Intent(this, WelcomePage.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         });
+        View deleteButton = findViewById(R.id.deleteAccount);
+        deleteButton.setVisibility(profileTab ? View.VISIBLE : View.GONE);
+        deleteButton.setOnClickListener(view -> confirmDeleteAccount());
         rateButton.setOnClickListener(view -> showRatingDialog());
         blockButton.setOnClickListener(view -> confirmBlockChange());
     }
@@ -144,5 +153,64 @@ public class ProfileActivity extends SignedInActivity {
                 })
                 .setNegativeButton(getString(R.string.action_cancel), null)
                 .show();
+    }
+
+    private void confirmDeleteAccount() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.delete_account_title)
+                .setMessage(R.string.delete_account_message)
+                .setPositiveButton(R.string.delete_account_continue, (dialog, item) -> askPassword())
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    /** Firebase only deletes an account that signed in recently, so the password is asked again. */
+    private void askPassword() {
+        EditText password = new EditText(this);
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setHint(R.string.password);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(password);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.delete_account_password)
+                .setView(box)
+                .setPositiveButton(R.string.delete_account_confirm, (dialog, item) ->
+                        deleteAccount(password.getText().toString()))
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    private void deleteAccount(String password) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.getEmail() == null || password.isEmpty()) {
+            showMessage(getString(R.string.delete_account_failed));
+            return;
+        }
+        AuthCredential credential = EmailAuthProvider.getCredential(user.getEmail(), password);
+        user.reauthenticate(credential).addOnCompleteListener(this, auth -> {
+            if (!auth.isSuccessful()) {
+                showMessage(getString(R.string.delete_account_wrong_password));
+                return;
+            }
+            String uid = user.getUid();
+            // The user's own room listings go first: once the account is gone the rules would refuse it.
+            FirebaseDatabase.getInstance().getReference("groupDirectory").child(uid).child(uid)
+                    .removeValue().addOnCompleteListener(cleanup -> user.delete()
+                            .addOnCompleteListener(this, deleted -> {
+                                if (!deleted.isSuccessful()) {
+                                    showMessage(getString(R.string.delete_account_failed));
+                                    return;
+                                }
+                                db.deleteUser(uid);
+                                for (String name : new String[]{"cloud_links_", "news_preferences_", "scan_draft_"}) {
+                                    getSharedPreferences(name + uid, MODE_PRIVATE).edit().clear().apply();
+                                }
+                                showMessage(getString(R.string.delete_account_done));
+                                startActivity(new Intent(this, WelcomePage.class)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                            }));
+        });
     }
 }
