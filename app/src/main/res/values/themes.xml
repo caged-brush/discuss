@@ -19,29 +19,156 @@
         <item name="android:colorBackground">@color/md_surface</item>
         <item name="android:textColorPrimary">@color/md_on_surface</item>
         <item name="android:textColorSecondary">@color/md_on_surface_variant</item>
+
+        <!-- Editorial typography: Libre Franklin for interface text, Libre Bodoni for headlines. -->
+        <item name="fontFamily">@font/libre_franklin</item>
+        <item name="android:fontFamily">@font/libre_franklin</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.Discuss.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Discuss.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Discuss.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Discuss.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Discuss.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Discuss.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.Discuss.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Discuss.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Discuss.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Discuss.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Discuss.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Discuss.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.Discuss.LabelSmall</item>
     </style>
 
-    <style name="TextAppearance.Discuss.Heading" parent="TextAppearance.Material3.HeadlineMedium">
+    <!-- Material 3 type scale, re-cut with the app's two typefaces. -->
+    <style name="TextAppearance.Discuss.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="fontFamily">@font/libre_bodoni</item>
+        <item name="android:fontFamily">@font/libre_bodoni</item>
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="fontFamily">@font/libre_bodoni</item>
+        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="fontFamily">@font/libre_bodoni</item>
+        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/libre_bodoni</item>
+        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/libre_franklin_medium</item>
+        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/libre_franklin_medium</item>
+        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="fontFamily">@font/libre_franklin_medium</item>
+        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/libre_franklin</item>
+        <item name="android:fontFamily">@font/libre_franklin</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/libre_franklin</item>
+        <item name="android:fontFamily">@font/libre_franklin</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/libre_franklin</item>
+        <item name="android:fontFamily">@font/libre_franklin</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/libre_franklin_medium</item>
+        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/libre_franklin_medium</item>
+        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">@font/libre_franklin_medium</item>
+        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.Heading" parent="TextAppearance.Discuss.HeadlineMedium">
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <style name="TextAppearance.Discuss.ScreenTitle" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="fontFamily">@font/libre_bodoni</item>
+        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">24sp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
+    <!-- Story headlines: high-contrast serif, set tight like a newspaper front page. -->
     <style name="TextAppearance.Discuss.Headline" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">serif</item>
-        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="fontFamily">@font/libre_bodoni</item>
+        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">21sp</item>
+        <item name="android:lineSpacingExtra">3sp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Discuss.Metadata" parent="TextAppearance.Material3.LabelMedium">
+    <style name="TextAppearance.Discuss.ArticleHeadline" parent="TextAppearance.Discuss.Headline">
+        <item name="android:textSize">25sp</item>
+        <item name="android:lineSpacingExtra">4sp</item>
+    </style>
+
+    <!-- Small caps-style kicker above a headline: publisher, section or byline. -->
+    <style name="TextAppearance.Discuss.Kicker" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/libre_franklin_bold</item>
+        <item name="android:fontFamily">@font/libre_franklin_bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textSize">11sp</item>
         <item name="android:textColor">?attr/colorPrimary</item>
     </style>
 
-    <style name="TextAppearance.Discuss.Supporting" parent="TextAppearance.Material3.BodyMedium">
+    <style name="TextAppearance.Discuss.Byline" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/libre_franklin</item>
+        <item name="android:fontFamily">@font/libre_franklin</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.Metadata" parent="TextAppearance.Discuss.LabelMedium">
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.SectionLabel" parent="TextAppearance.Discuss.TitleSmall">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.Supporting" parent="TextAppearance.Discuss.BodyMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:lineSpacingExtra">2sp</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.Summary" parent="TextAppearance.Discuss.BodyMedium">
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingExtra">3sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
@@ -64,5 +191,38 @@
         <item name="cardCornerRadius">16dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeColor">?attr/colorOutlineVariant</item>
+    </style>
+
+    <!-- Topic chips on the News tab: quiet when off, green when on. -->
+    <style name="Widget.Discuss.InterestChip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/interest_chip_background</item>
+        <item name="chipStrokeColor">@color/interest_chip_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="checkedIconTint">?attr/colorOnPrimaryContainer</item>
+        <item name="android:textColor">@color/interest_chip_text</item>
+        <item name="android:textAppearance">@style/TextAppearance.Discuss.LabelLarge</item>
+    </style>
+
+    <!-- Explicit "Interested / Not interested" buttons on the article page. -->
+    <style name="Widget.Discuss.FeedbackButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">40dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="iconPadding">6dp</item>
+        <item name="iconSize">18dp</item>
+        <item name="backgroundTint">@color/feedback_button_background</item>
+        <item name="strokeColor">@color/interest_chip_stroke</item>
+        <item name="android:textColor">@color/interest_chip_text</item>
+        <item name="iconTint">@color/interest_chip_text</item>
+    </style>
+
+    <!-- Icon buttons inside the floating reading toolbar. -->
+    <style name="Widget.Discuss.ReadingAction" parent="Widget.Material3.Button.IconButton">
+        <item name="iconTint">?attr/colorOnSurface</item>
+        <item name="iconSize">22dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
     </style>
 </resources>

@@ -57,6 +57,12 @@ final class NewsRecommendations {
         record(url, title, description, null);
     }
 
+    /** Returns the saved feedback for an article: 1 interested, -1 not interested, 0 none. */
+    int feedbackFor(String url) {
+        JSONObject signal = history().get(url);
+        return signal == null ? 0 : Integer.signum(signal.optInt("feedback"));
+    }
+
     void feedback(String url, String title, String description, int feedback) {
         record(url, title, description, feedback);
     }

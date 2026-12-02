@@ -26,11 +26,14 @@ public class News_Fetcher extends ViewModel {
         final List<Article> articles;
         final boolean loading;
         final boolean failed;
+        /** When the articles were last fetched successfully, or 0 if they never were. */
+        final long updatedAt;
 
-        Feed(List<Article> articles, boolean loading, boolean failed) {
+        Feed(List<Article> articles, boolean loading, boolean failed, long updatedAt) {
             this.articles = articles;
             this.loading = loading;
             this.failed = failed;
+            this.updatedAt = updatedAt;
         }
     }
 
@@ -42,11 +45,12 @@ public class News_Fetcher extends ViewModel {
         Feed previous = feed.getValue();
         if (previous != null && previous.loading) return;
         List<Article> cached = previous == null ? Collections.emptyList() : previous.articles;
+        long updatedAt = previous == null ? 0 : previous.updatedAt;
         if (newsApiClient == null) {
-            feed.setValue(new Feed(cached, false, true));
+            feed.setValue(new Feed(cached, false, true, updatedAt));
             return;
         }
-        feed.setValue(new Feed(cached, true, false));
+        feed.setValue(new Feed(cached, true, false, updatedAt));
         newsApiClient.getEverything(
                 new EverythingRequest.Builder()
                         .q(query)
@@ -57,7 +61,7 @@ public class News_Fetcher extends ViewModel {
                     @Override
                     public void onSuccess(ArticleResponse response) {
                         if (response == null || response.getArticles() == null) {
-                            feed.postValue(new Feed(cached, false, true));
+                            feed.postValue(new Feed(cached, false, true, updatedAt));
                             return;
                         }
                         ArrayList<Article> validArticles = new ArrayList<>();
@@ -68,13 +72,13 @@ public class News_Fetcher extends ViewModel {
                                 validArticles.add(article);
                             }
                         }
-                        feed.postValue(new Feed(validArticles, false, false));
+                        feed.postValue(new Feed(validArticles, false, false, System.currentTimeMillis()));
                     }
 
                     @Override
                     public void onFailure(Throwable e) {
                         Log.d(TAG, "news api failure", e);
-                        feed.postValue(new Feed(cached, false, true));
+                        feed.postValue(new Feed(cached, false, true, updatedAt));
                     }
                 });
     }

@@ -283,6 +283,17 @@ public class DBHandler extends SQLiteOpenHelper {
         }
     }
 
+    boolean isArticleSaved(String uid, String sourceUrl) {
+        try (Cursor cursor = getReadableDatabase().query("articles", new String[]{"article_id"},
+                "saved_by_uid=? AND source_url=?", new String[]{uid, sourceUrl}, null, null, null, "1")) {
+            return cursor.moveToFirst();
+        }
+    }
+
+    void removeSavedArticle(String uid, String sourceUrl) {
+        getWritableDatabase().delete("articles", "saved_by_uid=? AND source_url=?", new String[]{uid, sourceUrl});
+    }
+
     public Cursor getSavedArticles(String uid) {
         return getReadableDatabase().query("articles", null, "saved_by_uid=?", new String[]{uid},
                 null, null, "saved_at DESC, article_id");

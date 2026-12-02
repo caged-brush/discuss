@@ -1,6 +1,7 @@
 package com.example.myapplication;
 
 import android.net.Uri;
+import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,7 +14,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.kwabenaberko.newsapilib.models.Article;
 
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.TimeZone;
 
 final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBrowseRecyclerAdapter.ArticleHolder> {
     ArticleBrowseRecyclerAdapter() {
@@ -28,6 +34,7 @@ final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBro
                 return Objects.equals(oldItem.getTitle(), newItem.getTitle())
                         && Objects.equals(oldItem.getDescription(), newItem.getDescription())
                         && Objects.equals(oldItem.getAuthor(), newItem.getAuthor())
+                        && Objects.equals(oldItem.getPublishedAt(), newItem.getPublishedAt())
                         && Objects.equals(sourceLabel(oldItem), sourceLabel(newItem));
             }
         });
@@ -45,13 +52,27 @@ final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBro
         Article article = getItem(position);
         String title = article.getTitle();
         String description = article.getDescription();
-        holder.source.setText(sourceLabel(article));
+        CharSequence published = publishedAgo(article.getPublishedAt());
+        holder.source.setText(published == null ? sourceLabel(article) : holder.itemView.getContext()
+                .getString(R.string.news_published_ago, sourceLabel(article), published));
         holder.title.setText(title == null || title.trim().isEmpty() ? article.getUrl() : title);
         holder.description.setText(description);
         holder.description.setVisibility(description == null || description.trim().isEmpty()
                 ? View.GONE : View.VISIBLE);
         holder.itemView.setOnClickListener(view -> view.getContext().startActivity(ArticleView.intent(
                 view.getContext(), title, article.getUrl(), article.getAuthor(), description)));
+    }
+
+    /** NewsAPI timestamps look like 2026-12-01T14:05:00Z; returns "3 hr. ago", or null if unreadable. */
+    static CharSequence publishedAgo(String publishedAt) {
+        if (publishedAt == null) return null;
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        Date date = format.parse(publishedAt, new ParsePosition(0));
+        if (date == null) return null;
+        long now = System.currentTimeMillis();
+        return DateUtils.getRelativeTimeSpanString(Math.min(date.getTime(), now), now,
+                DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE);
     }
 
     private static String sourceLabel(Article article) {

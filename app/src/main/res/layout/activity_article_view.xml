@@ -1,86 +1,169 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
-
-    <TextView
-        android:id="@+id/article_view_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="@dimen/screen_padding"
-        android:paddingTop="12dp"
-        android:paddingBottom="8dp"
-        android:textAppearance="@style/TextAppearance.Discuss.Headline" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/shareToGroup"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/screen_padding"
-        android:text="@string/share_to_group" />
+    android:layout_height="match_parent">
 
     <LinearLayout
+        android:id="@+id/articleColumn"
         android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/articleLoadProgress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/loading_articles"
+            android:max="100"
+            app:trackCornerRadius="0dp"
+            app:trackThickness="2dp" />
+
+        <!-- Collapses while reading down; returns when the reader scrolls back up. -->
+        <LinearLayout
+            android:id="@+id/articleHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/screen_padding"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:id="@+id/articleByline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Discuss.Kicker"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/article_view_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="4"
+                android:textAppearance="@style/TextAppearance.Discuss.ArticleHeadline" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/article_feedback_prompt"
+                android:textAppearance="@style/TextAppearance.Discuss.Byline" />
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/articleFeedbackGroup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                app:selectionRequired="false"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/articleInterested"
+                    style="@style/Widget.Discuss.FeedbackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/news_interested"
+                    app:icon="@drawable/ic_thumb_up" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/articleNotInterested"
+                    style="@style/Widget.Discuss.FeedbackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/news_not_interested"
+                    app:icon="@drawable/ic_thumb_down" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/colorOutlineVariant" />
+
+        <LinearLayout
+            android:id="@+id/articleBrowserFallback"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/screen_padding"
+            android:paddingTop="12dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/article_browser_hint"
+                android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/openInBrowser"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/article_open_in_browser"
+                app:icon="@drawable/ic_open_in_new" />
+        </LinearLayout>
+
+        <WebView
+            android:id="@+id/articleBody"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- Floating reading toolbar: faint while reading, full strength when touched. -->
+    <LinearLayout
+        android:id="@+id/articleActions"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="start"
-        android:paddingHorizontal="@dimen/screen_padding"
-        android:paddingBottom="8dp"
-        android:orientation="horizontal">
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="20dp"
+        android:alpha="0.55"
+        android:background="@drawable/bg_reading_actions"
+        android:contentDescription="@string/article_actions"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="2dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/shareToGroup"
+            style="@style/Widget.Discuss.ReadingAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/share_to_group"
+            app:icon="@drawable/ic_nav_groups" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/shareArticle"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
+            style="@style/Widget.Discuss.ReadingAction"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/share_article" />
+            android:contentDescription="@string/share_article"
+            app:icon="@drawable/ic_share" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/saveToLib"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/save_article" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/articleFeedback"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:contentDescription="@string/news_feedback"
-            android:text="@string/article_feedback_short" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/articleBrowserFallback"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="@dimen/screen_padding"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:accessibilityLiveRegion="polite"
-            android:text="@string/article_browser_hint"
-            android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/openInBrowser"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Discuss.ReadingAction"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/article_open_in_browser" />
-    </LinearLayout>
+            android:contentDescription="@string/save_article"
+            app:icon="@drawable/ic_bookmark_border" />
 
-    <WebView
-        android:id="@+id/articleBody"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-</LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/openInBrowserAction"
+            style="@style/Widget.Discuss.ReadingAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/article_open_in_browser"
+            app:icon="@drawable/ic_open_in_new" />
+    </LinearLayout>
+</FrameLayout>

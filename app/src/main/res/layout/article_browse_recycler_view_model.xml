@@ -13,17 +13,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingHorizontal="18dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="18dp">
 
         <TextView
             android:id="@+id/newsSource"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textAppearance="@style/TextAppearance.Discuss.Metadata"
-            tools:text="Publisher" />
+            android:textAppearance="@style/TextAppearance.Discuss.Kicker"
+            tools:text="Publisher · 3h ago" />
 
         <TextView
             android:id="@+id/article_browse_recycler_article_title"
@@ -36,10 +38,10 @@
             android:id="@+id/article_browse_recycler_thumbnail_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="3"
-            android:textAppearance="@style/TextAppearance.Discuss.Supporting"
+            android:textAppearance="@style/TextAppearance.Discuss.Summary"
             tools:text="An example article summary." />
 
     </LinearLayout>
