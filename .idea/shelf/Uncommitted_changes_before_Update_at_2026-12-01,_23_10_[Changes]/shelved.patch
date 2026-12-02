@@ -1,0 +1,170 @@
+Index: app/build.gradle.kts
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>import java.util.Properties\n\nplugins {\n    alias(libs.plugins.android.application)\n    id(\"com.google.gms.google-services\")\n}\n\nval newsApiKey = providers.gradleProperty(\"DISCUSS_NEWS_API_KEY\")\n    .orElse(providers.environmentVariable(\"DISCUSS_NEWS_API_KEY\"))\n    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file(\"local.properties\")).asText.map { contents ->\n        Properties().apply { load(contents.reader()) }.getProperty(\"DISCUSS_NEWS_API_KEY\", \"\")\n    })\n    .getOrElse(\"\")\nval escapedNewsApiKey = newsApiKey.replace(\"\\\\\", \"\\\\\\\\\").replace(\"\\\"\", \"\\\\\\\"\")\n\nandroid {\n    namespace = \"com.example.myapplication\"\n    compileSdk {\n        version = release(37)\n    }\n\n    defaultConfig {\n        applicationId = \"com.example.myapplication\"\n        minSdk = 24\n        targetSdk = 37\n        versionCode = 1\n        versionName = \"1.0\"\n\n        testInstrumentationRunner = \"androidx.test.runner.AndroidJUnitRunner\"\n        buildConfigField(\"String\", \"NEWS_API_KEY\", \"\\\"$escapedNewsApiKey\\\"\")\n    }\n\n    buildFeatures {\n        buildConfig = true\n    }\n\n    buildTypes {\n        release {\n            optimization {\n                enable = false\n            }\n        }\n    }\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_11\n        targetCompatibility = JavaVersion.VERSION_11\n    }\n}\n\ndependencies {\n    implementation(libs.news.api)\n    implementation(platform(libs.firebase.bom))\n    implementation(libs.firebase.analytics)\n    implementation(libs.firebase.database)\n    implementation(libs.firebase.auth)\n    implementation(\"com.google.mlkit:text-recognition:16.0.1\")\n    implementation(libs.lifecycle.viewmodel)\n    implementation(libs.lifecycle.livedata)\n\n    implementation(libs.activity.ktx)\n    implementation(libs.appcompat)\n    implementation(libs.constraintlayout)\n    implementation(libs.material)\n    implementation(libs.protolite.well.known.types)\n    implementation(libs.recyclerview)\n    testImplementation(libs.junit)\n    androidTestImplementation(libs.espresso.core)\n    androidTestImplementation(libs.ext.junit)\n}\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+--- a/app/build.gradle.kts	(revision a4f15cca3e39afda1cf727146548780aac0499cb)
++++ b/app/build.gradle.kts	(date 1796188202490)
+@@ -13,6 +13,30 @@
+     .getOrElse("")
+ val escapedNewsApiKey = newsApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
+ 
++val deepseekApiKey = providers.gradleProperty("DISCUSS_DEEPSEEK_API_KEY")
++    .orElse(providers.environmentVariable("DISCUSS_DEEPSEEK_API_KEY"))
++    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map { contents ->
++        Properties().apply { load(contents.reader()) }.getProperty("DISCUSS_DEEPSEEK_API_KEY", "")
++    })
++    .getOrElse("")
++val escapedDeepseekApiKey = deepseekApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
++
++val deepseekBaseUrl = providers.gradleProperty("DISCUSS_DEEPSEEK_BASE_URL")
++    .orElse(providers.environmentVariable("DISCUSS_DEEPSEEK_BASE_URL"))
++    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map { contents ->
++        Properties().apply { load(contents.reader()) }.getProperty("DISCUSS_DEEPSEEK_BASE_URL", "https://api.deepseek.com")
++    })
++    .getOrElse("https://api.deepseek.com")
++val escapedDeepseekBaseUrl = deepseekBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
++
++val deepseekModel = providers.gradleProperty("DISCUSS_DEEPSEEK_MODEL")
++    .orElse(providers.environmentVariable("DISCUSS_DEEPSEEK_MODEL"))
++    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map { contents ->
++        Properties().apply { load(contents.reader()) }.getProperty("DISCUSS_DEEPSEEK_MODEL", "deepseek-chat")
++    })
++    .getOrElse("deepseek-chat")
++val escapedDeepseekModel = deepseekModel.replace("\\", "\\\\").replace("\"", "\\\"")
++
+ android {
+     namespace = "com.example.myapplication"
+     compileSdk {
+@@ -28,6 +52,9 @@
+ 
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+         buildConfigField("String", "NEWS_API_KEY", "\"$escapedNewsApiKey\"")
++        buildConfigField("String", "DEEPSEEK_API_KEY", "\"$escapedDeepseekApiKey\"")
++        buildConfigField("String", "DEEPSEEK_BASE_URL", "\"$escapedDeepseekBaseUrl\"")
++        buildConfigField("String", "DEEPSEEK_MODEL", "\"$escapedDeepseekModel\"")
+     }
+ 
+     buildFeatures {
+Index: app/src/main/java/com/example/myapplication/News_Fetcher.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.myapplication;\n\nimport android.util.Log;\n\nimport androidx.lifecycle.LiveData;\nimport androidx.lifecycle.MutableLiveData;\nimport androidx.lifecycle.ViewModel;\n\nimport com.kwabenaberko.newsapilib.NewsApiClient;\nimport com.kwabenaberko.newsapilib.models.Article;\nimport com.kwabenaberko.newsapilib.models.request.EverythingRequest;\nimport com.kwabenaberko.newsapilib.models.response.ArticleResponse;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\npublic class News_Fetcher extends ViewModel {\n    private final String TAG = \"NEWS_FETCHER\";\n    private final NewsApiClient newsApiClient = BuildConfig.NEWS_API_KEY.isEmpty()\n            ? null : new NewsApiClient(BuildConfig.NEWS_API_KEY);\n\n    static final class Feed {\n        final List<Article> articles;\n        final boolean loading;\n        final boolean failed;\n\n        Feed(List<Article> articles, boolean loading, boolean failed) {\n            this.articles = articles;\n            this.loading = loading;\n            this.failed = failed;\n        }\n    }\n\n    private final MutableLiveData<Feed> feed = new MutableLiveData<>();\n\n    LiveData<Feed> getFeed() { return feed; }\n\n    public void fetchArticles(String query) {\n        Feed previous = feed.getValue();\n        if (previous != null && previous.loading) return;\n        List<Article> cached = previous == null ? Collections.emptyList() : previous.articles;\n        if (newsApiClient == null) {\n            feed.setValue(new Feed(cached, false, true));\n            return;\n        }\n        feed.setValue(new Feed(cached, true, false));\n        newsApiClient.getEverything(\n                new EverythingRequest.Builder()\n                        .q(query)\n                        .language(\"en\")\n                        .pageSize(100)\n                        .build(),\n                new NewsApiClient.ArticlesResponseCallback() {\n                    @Override\n                    public void onSuccess(ArticleResponse response) {\n                        if (response == null || response.getArticles() == null) {\n                            feed.postValue(new Feed(cached, false, true));\n                            return;\n                        }\n                        ArrayList<Article> validArticles = new ArrayList<>();\n                        Set<String> urls = new HashSet<>();\n                        for (Article article : response.getArticles()) {\n                            if (article != null && ArticleView.isArticleUrl(article.getUrl())\n                                    && urls.add(article.getUrl())) {\n                                validArticles.add(article);\n                            }\n                        }\n                        feed.postValue(new Feed(validArticles, false, false));\n                    }\n\n                    @Override\n                    public void onFailure(Throwable e) {\n                        Log.d(TAG, \"news api failure\", e);\n                        feed.postValue(new Feed(cached, false, true));\n                    }\n                });\n    }\n}\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/myapplication/News_Fetcher.java b/app/src/main/java/com/example/myapplication/News_Fetcher.java
+--- a/app/src/main/java/com/example/myapplication/News_Fetcher.java	(revision a4f15cca3e39afda1cf727146548780aac0499cb)
++++ b/app/src/main/java/com/example/myapplication/News_Fetcher.java	(date 1796188212496)
+@@ -17,7 +17,7 @@
+ import java.util.List;
+ import java.util.Set;
+ 
+-public class News_Fetcher extends ViewModel {
++public class News_Fetcher extends ViewModel implements NewsSource {
+     private final String TAG = "NEWS_FETCHER";
+     private final NewsApiClient newsApiClient = BuildConfig.NEWS_API_KEY.isEmpty()
+             ? null : new NewsApiClient(BuildConfig.NEWS_API_KEY);
+@@ -78,4 +78,47 @@
+                     }
+                 });
+     }
++
++    @Override
++    public void fetchTopHeadlines(String category, int pageSize, Callback callback) {
++        if (newsApiClient == null) {
++            callback.onError(new IllegalStateException("No NewsAPI key configured"));
++            return;
++        }
++        newsApiClient.getTopHeadlines(
++                new com.kwabenaberko.newsapilib.models.request.TopHeadlinesRequest.Builder()
++                        .category(category)
++                        .language("en")
++                        .pageSize(pageSize)
++                        .build(),
++                new NewsApiClient.ArticlesResponseCallback() {
++                    @Override
++                    public void onSuccess(ArticleResponse response) {
++                        if (response == null || response.getArticles() == null) {
++                            callback.onArticles(Collections.emptyList());
++                            return;
++                        }
++                        List<NewsItem> items = new ArrayList<>();
++                        for (Article article : response.getArticles()) {
++                            if (article != null && ArticleView.isArticleUrl(article.getUrl())) {
++                                String sourceName = article.getSource() != null ? article.getSource().getName() : "";
++                                items.add(new NewsItem(
++                                        article.getTitle(),
++                                        sourceName,
++                                        article.getDescription(),
++                                        article.getUrl(),
++                                        article.getAuthor(),
++                                        article.getPublishedAt()
++                                ));
++                            }
++                        }
++                        callback.onArticles(items);
++                    }
++
++                    @Override
++                    public void onFailure(Throwable e) {
++                        callback.onError(e);
++                    }
++                });
++    }
+ }
+Index: app/src/main/res/values/strings.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><resources>\n    <string name=\"cloud_groups\">Synced groups</string>\n    <string name=\"cloud_connected\">Connected</string>\n    <string name=\"cloud_connecting\">Connecting…</string>\n    <string name=\"cloud_offline\">Offline. Changes sync when you reconnect.</string>\n    <string name=\"cloud_access_failed\">Sync failed: %1$s</string>\n    <string name=\"cloud_required\">Enter a value.</string>\n    <string name=\"cloud_member\">Member %1$s</string>\n    <string name=\"cloud_message_display\">%1$s\\n%2$s</string>\n    <string name=\"cloud_your_id\">Copy my user ID</string>\n    <string name=\"cloud_uid_copied\">User ID copied.</string>\n    <string name=\"cloud_no_groups\">Create a synced group or ask its owner to invite your user ID.</string>\n    <string name=\"cloud_invite\">Invite member</string>\n    <string name=\"cloud_invite_uid\">Enter the member’s user ID</string>\n    <string name=\"cloud_invalid_uid\">Enter a valid user ID.</string>\n    <string name=\"cloud_invited\">Invitation synced.</string>\n    <string name=\"cloud_edit_message\">Edit message</string>\n    <string name=\"cloud_scanned_articles\">Scanned articles</string>\n    <string name=\"cloud_passage_discussion\">Passage discussion</string>\n    <string name=\"cloud_article_loading\">Waiting for article…</string>\n    <string name=\"cloud_selection_help\">Press and hold the article text, select a passage, then tap Annotate.</string>\n    <string name=\"cloud_annotate\">Annotate</string>\n    <string name=\"cloud_annotation\">Annotation</string>\n    <string name=\"cloud_annotations\">Annotations</string>\n    <string name=\"cloud_no_annotations\">No annotations yet.</string>\n    <string name=\"cloud_edit_annotation\">Edit annotation</string>\n    <string name=\"cloud_annotation_display\">“%1$s”\\n%2$s · %3$s</string>\n    <string name=\"cloud_discussion_context\">“%1$s”\\n%2$s</string>\n    <string name=\"scan_article\">Scan article</string>\n    <string name=\"scan_camera\">Take photo</string>\n    <string name=\"scan_import\">Import image</string>\n    <string name=\"scan_help\">Photograph a printed article or import an image. Add one page at a time.</string>\n    <string name=\"scan_running\">Reading text…</string>\n    <string name=\"scan_review\">Review the extracted text before sharing.</string>\n    <string name=\"scan_photo_failed\">Unable to open the image or camera.</string>\n    <string name=\"scan_text_failed\">No readable text found. Try a clearer image.</string>\n    <string name=\"scan_text_limit\">A scan can hold up to 30,000 characters. Shorten the draft before adding this page.</string>\n    <string name=\"scan_title\">Article title</string>\n    <string name=\"scan_text\">Extracted text</string>\n    <string name=\"scan_clear\">Start a new scan</string>\n    <string name=\"scan_clear_confirm\">Clear the current draft?</string>\n    <string name=\"news_interests\">Interests</string>\n    <string name=\"news_feedback\">Recommendation feedback</string>\n    <string name=\"article_feedback_short\">Feedback</string>\n    <string name=\"article_browser_hint\">Unable to load the publisher’s page here.</string>\n    <string name=\"article_open_in_browser\">Open in browser</string>\n    <string name=\"news_more_like_this\">More like this</string>\n    <string name=\"news_less_like_this\">Less like this</string>\n    <string name=\"news_clear_feedback\">Clear feedback</string>\n    <string name=\"news_feedback_saved\">Recommendation feedback saved.</string>\n    <string name=\"app_name\">Discuss</string>\n    <string name=\"action_login\">Login</string>\n    <string name=\"action_sign_up\">Sign Up</string>\n    <string name=\"action_create_account\">Create Account</string>\n    <string name=\"login_title\">Welcome back</string>\n    <string name=\"login_subtitle\">Sign in to Discuss.</string>\n    <string name=\"login_link\">Don\\'t have an account? Sign up</string>\n    <string name=\"signup_title\">Create account</string>\n    <string name=\"signup_subtitle\">Choose a username and enter your email.</string>\n    <string name=\"signup_password_requirements\">At least %1$d characters, including A–Z, a–z, 0–9 and a symbol such as !, @ or #.</string>\n    <string name=\"signup_password_missing\">Still needed: %1$s.</string>\n    <string name=\"signup_password_length\">at least %1$d characters</string>\n    <string name=\"signup_password_uppercase\">an uppercase letter (A–Z)</string>\n    <string name=\"signup_password_lowercase\">a lowercase letter (a–z)</string>\n    <string name=\"signup_password_digit\">a number (0–9)</string>\n    <string name=\"signup_password_symbol\">a symbol</string>\n    <string name=\"signup_link\">Already have an account? Log in</string>\n    <string name=\"email_address\">Email address</string>\n    <string name=\"password\">Password</string>\n    <string name=\"username\">Username</string>\n    <string name=\"news_title\">News</string>\n    <string name=\"contacts_title\">Contacts</string>\n    <string name=\"groups_title\">Groups</string>\n    <string name=\"profile_title\">Profile</string>\n    <string name=\"article_title\">Article</string>\n    <string name=\"refresh_articles\">Refresh articles</string>\n    <string name=\"action_retry\">Try again</string>\n    <string name=\"new_local_group\">New local group</string>\n    <string name=\"share_article\">Share</string>\n    <string name=\"share_to_group\">Share to group</string>\n    <string name=\"share_no_groups\">Create or join a group to share an article.</string>\n    <string name=\"share_article_failed\">Unable to share the article. Try again.</string>\n    <string name=\"open_article\">Open article</string>\n    <string name=\"discuss_article\">Discuss article</string>\n    <string name=\"shared_articles\">Shared Articles</string>\n    <string name=\"no_shared_articles\">No articles have been shared in this group yet.</string>\n    <string name=\"shared_article_discussion\">Discussion · %1$s</string>\n    <plurals name=\"shared_article_replies\">\n        <item quantity=\"one\">%d reply</item>\n        <item quantity=\"other\">%d replies</item>\n    </plurals>\n    <string name=\"article_discussion\">Article discussion</string>\n    <string name=\"discussion_unavailable\">This article discussion is unavailable.</string>\n    <string name=\"discussion_reply_hint\">Reply to this article…</string>\n    <string name=\"discussion_empty\">No replies yet.</string>\n    <string name=\"discussion_article_link\">Open article: %1$s</string>\n    <string name=\"save_article\">Save to library</string>\n    <string name=\"blocked_users\">Blocked users</string>\n    <string name=\"add_contact_description\">Add contact</string>\n    <string name=\"no_contacts\">No contacts yet.</string>\n    <string name=\"create_group_title\">Create group chat</string>\n    <string name=\"group_name\">Group name</string>\n    <string name=\"select_contacts\">Select contacts</string>\n    <string name=\"share_saved_articles\">Share saved articles (optional)</string>\n    <string name=\"create_group\">Create group</string>\n    <string name=\"no_messages\">No messages yet.</string>\n    <string name=\"message_hint\">Message…</string>\n    <string name=\"send_message\">Send message</string>\n    <string name=\"group_chats\">Group chats</string>\n    <string name=\"new_group\">New group</string>\n    <string name=\"no_groups\">No group chats yet.</string>\n    <string name=\"back\">Back</string>\n    <string name=\"rate_user\">Rate user</string>\n    <string name=\"block_user\">Block user</string>\n    <string name=\"recent_articles\">Saved articles</string>\n    <string name=\"remove_contact_description\">Remove contact</string>\n    <string name=\"no_articles\">No articles found.</string>\n    <string name=\"article_load_error\">Unable to load articles. Try refreshing.</string>\n    <string name=\"loading_articles\">Loading articles…</string>\n    <string name=\"sign_out\">Sign out</string>\n    <string name=\"article_unavailable\">Article unavailable.</string>\n    <string name=\"article_saved\">Article saved to your library.</string>\n    <string name=\"remove_contact_prompt\">Remove contact?</string>\n    <string name=\"action_remove\">Remove</string>\n    <string name=\"action_cancel\">Cancel</string>\n    <string name=\"action_add\">Add</string>\n    <string name=\"action_done\">Done</string>\n    <string name=\"contact_search_hint\">Username or UID</string>\n    <string name=\"unknown_local_user\">No local user matches. They must sign in on this device first.</string>\n    <string name=\"cannot_add_self\">Choose another user.</string>\n    <string name=\"contact_blocked\">This user is unavailable while a block is active.</string>\n    <string name=\"duplicate_contact\">This user is already in your contacts.</string>\n    <string name=\"empty_block_list\">You haven\\'t blocked anyone.</string>\n    <string name=\"contact_required\">Add an available contact first.</string>\n    <string name=\"saved_article_required\">Save an article to your library to share it.</string>\n    <string name=\"group_name_required\">Enter a group name.</string>\n    <string name=\"group_create_failed\">Unable to create the group. Try again.</string>\n    <string name=\"group_unavailable\">This group is unavailable.</string>\n    <string name=\"send_message_failed\">Unable to send the message. Try again.</string>\n    <string name=\"email_required\">Email is required</string>\n    <string name=\"invalid_email\">Enter a valid email address</string>\n    <string name=\"password_required\">Password is required</string>\n    <string name=\"login_in_progress\">Logging in…</string>\n    <string name=\"login_success\">Login successful!</string>\n    <string name=\"login_failed\">Login failed. Check your credentials.</string>\n    <string name=\"username_required\">Username is required</string>\n    <string name=\"signup_in_progress\">Creating account…</string>\n    <string name=\"signup_failed\">Signup failed: %1$s</string>\n    <string name=\"unknown_error\">Unknown error</string>\n    <string name=\"signup_user_unavailable\">Account created, but user unavailable</string>\n    <string name=\"signup_display_name_failed\">Account created, but username could not be saved</string>\n    <string name=\"signup_success\">Account created successfully!</string>\n    <string name=\"profile_unavailable\">Profile unavailable.</string>\n    <string name=\"no_ratings\">No ratings yet</string>\n    <string name=\"average_rating\">Average rating %1$.1f / 5</string>\n    <string name=\"unblock_user\">Unblock user</string>\n    <string name=\"articles_blocked\">Articles are unavailable while a block is active.</string>\n    <string name=\"no_saved_articles\">No saved articles yet.</string>\n    <string name=\"rate_user_prompt\">Rate @%1$s</string>\n    <string name=\"action_block\">Block</string>\n    <string name=\"action_unblock\">Unblock</string>\n    <string name=\"block_prompt\">Block @%1$s?</string>\n    <string name=\"unblock_prompt\">Unblock @%1$s?</string>\n    <string name=\"unblock_explanation\">Group messages from this user will be visible when both users have unblocked each other.</string>\n    <string name=\"block_explanation\">Your group messages will be hidden from each other, and new invites and ratings between you will be disabled.</string>\n    <string name=\"username_handle\">\\@%1$s</string>\n    <string name=\"message_self\">You</string>\n    <string name=\"message_shared_article\">Shared article\\n%1$s</string>\n    <string name=\"message_display\">%1$s · %2$s\\n%3$s</string>\n    <string name=\"message_sender_profile\">Open profile for %1$s</string>\n    <plurals name=\"rating_stars\">\n        <item quantity=\"one\">%d star</item>\n        <item quantity=\"other\">%d stars</item>\n    </plurals>\n</resources>\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+--- a/app/src/main/res/values/strings.xml	(revision a4f15cca3e39afda1cf727146548780aac0499cb)
++++ b/app/src/main/res/values/strings.xml	(date 1796188227446)
+@@ -172,4 +172,41 @@
+         <item quantity="one">%d star</item>
+         <item quantity="other">%d stars</item>
+     </plurals>
++
++    <!-- AI digest -->
++    <string name="digest_title">AI digest</string>
++    <string name="digest_subtitle">Pick a topic and I\'ll summarize today\'s headlines.</string>
++    <string name="digest_question_hint">Ask about these stories…</string>
++    <string name="digest_sources">Sources</string>
++    <string name="digest_ai_initial">AI</string>
++    <string name="digest_greeting">Hi! I can summarize today\'s news for you. Pick a topic below to start.</string>
++    <string name="digest_topic_chip">%1$s %2$s</string>
++    <string name="digest_fetching">Fetching today\'s %1$s news…</string>
++    <string name="digest_thinking">Thinking…</string>
++    <string name="digest_no_ai">DeepSeek isn\'t connected yet, so here are the top headlines instead. Add your key as deepseek.api.key in local.properties to get AI summaries.</string>
++    <string name="digest_no_ai_question">I need DeepSeek to answer questions. Add your key as deepseek.api.key in local.properties.</string>
++    <string name="digest_pick_topic">Pick a topic below first, then ask me about those stories.</string>
++    <string name="digest_empty">No %1$s headlines today. Try another topic.</string>
++    <string name="digest_error_news">Couldn\'t load the news. Check your connection and try again.</string>
++    <string name="digest_error_auth">DeepSeek rejected the API key. Check deepseek.api.key in local.properties.</string>
++    <string name="digest_error_balance">The DeepSeek account is out of balance.</string>
++    <string name="digest_error_rate">Too many requests. Wait a moment and try again.</string>
++    <string name="digest_error_server">DeepSeek is having trouble right now. Try again shortly.</string>
++    <string name="digest_error_request">DeepSeek couldn\'t process the request: %1$s</string>
++    <string name="digest_error_network">Couldn\'t reach DeepSeek. Check your connection.</string>
++    <string name="digest_error_response">DeepSeek sent an unexpected reply. Try again.</string>
++    <string name="digest_source_row">%1$d. %2$s \u2014 %3$s</string>
++    <string name="digest_source_plain">%1$d. %2$s</string>
++    <string name="topic_general">Top stories</string>
++    <string name="topic_sports">Sports</string>
++    <string name="topic_technology">Technology</string>
++    <string name="topic_business">Business</string>
++    <string name="topic_science">Science</string>
++    <string name="topic_health">Health</string>
++    <string name="topic_entertainment">Entertainment</string>
++    <string name="news_key_missing">NewsAPI key missing. Add newsapi.key to local.properties and rebuild.</string>
++    <plurals name="digest_summarizing">
++        <item quantity="one">Summarizing %d article…</item>
++        <item quantity="other">Summarizing %d articles…</item>
++    </plurals>
+ </resources>

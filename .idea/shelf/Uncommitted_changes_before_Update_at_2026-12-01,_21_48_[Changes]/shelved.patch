@@ -1,0 +1,488 @@
+Index: app/build.gradle.kts
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>plugins {\n    alias(libs.plugins.android.application)\n    id(\"com.google.gms.google-services\")\n}\n\nandroid {\n    namespace = \"com.example.myapplication\"\n    compileSdk {\n        version = release(37)\n    }\n\n    defaultConfig {\n        applicationId = \"com.example.myapplication\"\n        minSdk = 24\n        targetSdk = 37\n        versionCode = 1\n        versionName = \"1.0\"\n\n        testInstrumentationRunner = \"androidx.test.runner.AndroidJUnitRunner\"\n    }\n\n    buildTypes {\n        release {\n            optimization {\n                enable = false\n            }\n        }\n    }\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_11\n        targetCompatibility = JavaVersion.VERSION_11\n    }\n}\n\ndependencies {\n    implementation(libs.news.api)\n    implementation(platform(libs.firebase.bom))\n    implementation(libs.firebase.analytics)\n    implementation(libs.firebase.database)\n    implementation(libs.firebase.auth)\n    implementation(libs.lifecycle.viewmodel)\n    implementation(libs.lifecycle.livedata)\n\n    implementation(libs.activity.ktx)\n    implementation(libs.appcompat)\n    implementation(libs.constraintlayout)\n    implementation(libs.material)\n    implementation(libs.protolite.well.known.types)\n    implementation(libs.recyclerview)\n    testImplementation(libs.junit)\n    androidTestImplementation(libs.espresso.core)\n    androidTestImplementation(libs.ext.junit)\n}\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+--- a/app/build.gradle.kts	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/app/build.gradle.kts	(date 1795113530292)
+@@ -1,8 +1,25 @@
++import java.util.Properties
++
+ plugins {
+     alias(libs.plugins.android.application)
+     id("com.google.gms.google-services")
+ }
+ 
++// Developer-specific settings, such as the DeepSeek key, live in local.properties (never
++// committed). An environment variable works too, which suits CI.
++val localProperties = Properties().apply {
++    providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
++        .asText.orNull?.let { load(it.reader()) }
++}
++
++fun setting(property: String, environment: String, default: String = ""): String =
++    (localProperties.getProperty(property)
++        ?: providers.environmentVariable(environment).orNull
++        ?: default).trim()
++
++fun quoted(value: String): String =
++    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
++
+ android {
+     namespace = "com.example.myapplication"
+     compileSdk {
+@@ -17,6 +34,23 @@
+         versionName = "1.0"
+ 
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
++
++        // NewsAPI key for the news feed and the AI digest. Without it, loading news fails with a
++        // message that says so.
++        buildConfigField("String", "NEWS_API_KEY",
++            quoted(setting("newsapi.key", "NEWS_API_KEY")))
++
++        // The AI digest talks to DeepSeek. An empty key keeps the app working in offline mode.
++        buildConfigField("String", "DEEPSEEK_API_KEY",
++            quoted(setting("deepseek.api.key", "DEEPSEEK_API_KEY")))
++        buildConfigField("String", "DEEPSEEK_BASE_URL",
++            quoted(setting("deepseek.base.url", "DEEPSEEK_BASE_URL", "https://api.deepseek.com")))
++        buildConfigField("String", "DEEPSEEK_MODEL",
++            quoted(setting("deepseek.model", "DEEPSEEK_MODEL", "deepseek-flash")))
++    }
++
++    buildFeatures {
++        buildConfig = true
+     }
+ 
+     buildTypes {
+@@ -33,7 +67,6 @@
+ }
+ 
+ dependencies {
+-    implementation(libs.news.api)
+     implementation(platform(libs.firebase.bom))
+     implementation(libs.firebase.analytics)
+     implementation(libs.firebase.database)
+@@ -48,6 +81,7 @@
+     implementation(libs.protolite.well.known.types)
+     implementation(libs.recyclerview)
+     testImplementation(libs.junit)
++    testImplementation(libs.json)
+     androidTestImplementation(libs.espresso.core)
+     androidTestImplementation(libs.ext.junit)
+ }
+Index: app/src/main/AndroidManifest.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:tools=\"http://schemas.android.com/tools\">\n\n    <uses-permission android:name=\"android.permission.INTERNET\" />\n\n    <application\n        android:allowBackup=\"true\"\n        android:dataExtractionRules=\"@xml/data_extraction_rules\"\n        android:fullBackupContent=\"@xml/backup_rules\"\n        android:icon=\"@mipmap/ic_launcher\"\n        android:label=\"@string/app_name\"\n        android:roundIcon=\"@mipmap/ic_launcher_round\"\n        android:supportsRtl=\"true\"\n        android:theme=\"@style/Theme.MyApplication\">\n        <activity\n            android:name=\".WelcomePage\"\n            android:exported=\"true\"\n            android:windowSoftInputMode=\"adjustResize\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n        <activity\n            android:name=\".ArticleBrowse\"\n            android:exported=\"false\"\n            android:windowSoftInputMode=\"adjustResize\" />\n        <activity\n            android:name=\".ArticleView\"\n            android:exported=\"false\"\n            android:windowSoftInputMode=\"adjustResize\" />\n        <activity\n            android:name=\".GroupListActivity\"\n            android:exported=\"false\" />\n        <activity\n            android:name=\".CreateGroupChat\"\n            android:exported=\"false\"\n            android:windowSoftInputMode=\"adjustResize\" />\n        <activity\n            android:name=\".ContactActivity\"\n            android:exported=\"false\"\n            android:windowSoftInputMode=\"adjustResize\" />\n        <activity\n            android:name=\".ProfileActivity\"\n            android:exported=\"false\"\n            android:windowSoftInputMode=\"adjustResize\" />\n        <activity\n            android:name=\".GroupChatActivity\"\n            android:exported=\"false\"\n            android:windowSoftInputMode=\"adjustResize\" />\n        <activity\n            android:name=\".Login\"\n            android:exported=\"false\"\n            android:windowSoftInputMode=\"adjustResize\" />\n        <activity\n            android:name=\".Signup\"\n            android:exported=\"false\"\n            android:windowSoftInputMode=\"adjustResize\" />\n    </application>\n\n</manifest>\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+--- a/app/src/main/AndroidManifest.xml	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/app/src/main/AndroidManifest.xml	(date 1795027443744)
+@@ -51,6 +51,10 @@
+             android:exported="false"
+             android:windowSoftInputMode="adjustResize" />
+         <activity
++            android:name=".NewsDigestActivity"
++            android:exported="false"
++            android:windowSoftInputMode="adjustResize" />
++        <activity
+             android:name=".Login"
+             android:exported="false"
+             android:windowSoftInputMode="adjustResize" />
+Index: app/src/main/res/layout/activity_article_browse.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"utf-8\"?>\n<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:app=\"http://schemas.android.com/apk/res-auto\"\n    android:id=\"@+id/main\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\"\n    android:orientation=\"vertical\">\n\n    <TextView\n        android:layout_width=\"match_parent\"\n        android:layout_height=\"wrap_content\"\n        android:paddingHorizontal=\"@dimen/screen_padding\"\n        android:paddingTop=\"12dp\"\n        android:text=\"@string/news_title\"\n        android:textAppearance=\"@style/TextAppearance.Discuss.Heading\" />\n\n    <HorizontalScrollView\n        android:layout_width=\"match_parent\"\n        android:layout_height=\"wrap_content\"\n        android:fillViewport=\"true\"\n        android:scrollbars=\"none\">\n\n        <LinearLayout\n            android:layout_width=\"wrap_content\"\n            android:layout_height=\"wrap_content\"\n            android:orientation=\"horizontal\"\n            android:paddingHorizontal=\"12dp\">\n\n            <com.google.android.material.button.MaterialButton\n                android:id=\"@+id/openContacts\"\n                style=\"@style/Widget.Material3.Button.TextButton\"\n                android:layout_width=\"wrap_content\"\n                android:layout_height=\"wrap_content\"\n                android:text=\"@string/contacts_title\" />\n\n            <com.google.android.material.button.MaterialButton\n                android:id=\"@+id/openGroups\"\n                style=\"@style/Widget.Material3.Button.TextButton\"\n                android:layout_width=\"wrap_content\"\n                android:layout_height=\"wrap_content\"\n                android:text=\"@string/chats_title\" />\n\n            <com.google.android.material.button.MaterialButton\n                android:id=\"@+id/accountMenu\"\n                style=\"@style/Widget.Material3.Button.TextButton\"\n                android:layout_width=\"wrap_content\"\n                android:layout_height=\"wrap_content\"\n                android:text=\"@string/account_title\" />\n\n        </LinearLayout>\n    </HorizontalScrollView>\n\n    <com.google.android.material.button.MaterialButton\n        android:id=\"@+id/article_browse_refresh_button\"\n        style=\"?attr/materialButtonOutlinedStyle\"\n        android:layout_width=\"wrap_content\"\n        android:layout_height=\"wrap_content\"\n        android:layout_marginStart=\"@dimen/screen_padding\"\n        android:layout_marginBottom=\"8dp\"\n        android:text=\"@string/refresh_articles\" />\n\n    <TextView\n        android:id=\"@+id/articleStatus\"\n        android:layout_width=\"match_parent\"\n        android:layout_height=\"wrap_content\"\n        android:accessibilityLiveRegion=\"polite\"\n        android:paddingHorizontal=\"@dimen/screen_padding\"\n        android:paddingBottom=\"12dp\"\n        android:textAppearance=\"@style/TextAppearance.Discuss.Supporting\" />\n\n    <androidx.recyclerview.widget.RecyclerView\n        android:id=\"@+id/article_browse_recycler\"\n        android:layout_width=\"match_parent\"\n        android:layout_height=\"0dp\"\n        android:layout_weight=\"1\"\n        android:clipToPadding=\"false\"\n        android:paddingHorizontal=\"@dimen/screen_padding\"\n        android:paddingBottom=\"8dp\"\n        app:layoutManager=\"androidx.recyclerview.widget.LinearLayoutManager\" />\n\n</LinearLayout>\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/res/layout/activity_article_browse.xml b/app/src/main/res/layout/activity_article_browse.xml
+--- a/app/src/main/res/layout/activity_article_browse.xml	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/app/src/main/res/layout/activity_article_browse.xml	(date 1795027443744)
+@@ -26,6 +26,13 @@
+             android:orientation="horizontal"
+             android:paddingHorizontal="12dp">
+ 
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/openDigest"
++                style="@style/Widget.Material3.Button.TextButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/digest_title" />
++
+             <com.google.android.material.button.MaterialButton
+                 android:id="@+id/openContacts"
+                 style="@style/Widget.Material3.Button.TextButton"
+Index: settings.gradle.kts
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>pluginManagement {\n    repositories {\n\n        google {\n            content {\n                includeGroupByRegex(\"com\\\\.android.*\")\n                includeGroupByRegex(\"com\\\\.google.*\")\n                includeGroupByRegex(\"androidx.*\")\n\n            }\n        }\n        mavenCentral()\n        maven { url = uri(\"https://jitpack.io\") }\n        gradlePluginPortal()\n    }\n}\nplugins {\n    id(\"org.gradle.toolchains.foojay-resolver-convention\") version \"1.0.0\"\n}\ndependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n        maven { url = uri(\"https://jitpack.io\") }\n    }\n}\n\nrootProject.name = \"My Application\"\ninclude(\":app\")\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+--- a/settings.gradle.kts	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/settings.gradle.kts	(date 1795113530292)
+@@ -10,7 +10,6 @@
+             }
+         }
+         mavenCentral()
+-        maven { url = uri("https://jitpack.io") }
+         gradlePluginPortal()
+     }
+ }
+@@ -22,7 +21,6 @@
+     repositories {
+         google()
+         mavenCentral()
+-        maven { url = uri("https://jitpack.io") }
+     }
+ }
+ 
+Index: app/src/main/java/com/example/myapplication/ArticleBrowseRecyclerAdapter.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.myapplication;\n\nimport android.view.LayoutInflater;\nimport android.view.View;\nimport android.view.ViewGroup;\nimport android.widget.TextView;\n\nimport androidx.annotation.NonNull;\nimport androidx.recyclerview.widget.DiffUtil;\nimport androidx.recyclerview.widget.ListAdapter;\nimport androidx.recyclerview.widget.RecyclerView;\n\nimport com.kwabenaberko.newsapilib.models.Article;\n\nimport java.util.Objects;\n\nfinal class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBrowseRecyclerAdapter.ArticleHolder> {\n    ArticleBrowseRecyclerAdapter() {\n        super(new DiffUtil.ItemCallback<Article>() {\n            @Override\n            public boolean areItemsTheSame(@NonNull Article oldItem, @NonNull Article newItem) {\n                return oldItem.getUrl().equals(newItem.getUrl());\n            }\n\n            @Override\n            public boolean areContentsTheSame(@NonNull Article oldItem, @NonNull Article newItem) {\n                return Objects.equals(oldItem.getTitle(), newItem.getTitle())\n                        && Objects.equals(oldItem.getDescription(), newItem.getDescription())\n                        && Objects.equals(oldItem.getAuthor(), newItem.getAuthor());\n            }\n        });\n    }\n\n    @NonNull\n    @Override\n    public ArticleHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {\n        return new ArticleHolder(LayoutInflater.from(parent.getContext())\n                .inflate(R.layout.article_browse_recycler_view_model, parent, false));\n    }\n\n    @Override\n    public void onBindViewHolder(@NonNull ArticleHolder holder, int position) {\n        Article article = getItem(position);\n        String title = article.getTitle();\n        String description = article.getDescription();\n        holder.title.setText(title == null || title.trim().isEmpty() ? article.getUrl() : title);\n        holder.description.setText(description);\n        holder.description.setVisibility(description == null || description.trim().isEmpty()\n                ? View.GONE : View.VISIBLE);\n        holder.itemView.setOnClickListener(view -> view.getContext().startActivity(ArticleView.intent(\n                view.getContext(), title, article.getUrl(), article.getAuthor(), description)));\n    }\n\n    static final class ArticleHolder extends RecyclerView.ViewHolder {\n        final TextView title;\n        final TextView description;\n\n        ArticleHolder(View view) {\n            super(view);\n            title = view.findViewById(R.id.article_browse_recycler_article_title);\n            description = view.findViewById(R.id.article_browse_recycler_thumbnail_text);\n        }\n    }\n}\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/myapplication/ArticleBrowseRecyclerAdapter.java b/app/src/main/java/com/example/myapplication/ArticleBrowseRecyclerAdapter.java
+--- a/app/src/main/java/com/example/myapplication/ArticleBrowseRecyclerAdapter.java	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/app/src/main/java/com/example/myapplication/ArticleBrowseRecyclerAdapter.java	(date 1795113530261)
+@@ -10,23 +10,21 @@
+ import androidx.recyclerview.widget.ListAdapter;
+ import androidx.recyclerview.widget.RecyclerView;
+ 
+-import com.kwabenaberko.newsapilib.models.Article;
+-
+ import java.util.Objects;
+ 
+-final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBrowseRecyclerAdapter.ArticleHolder> {
++final class ArticleBrowseRecyclerAdapter extends ListAdapter<NewsItem, ArticleBrowseRecyclerAdapter.ArticleHolder> {
+     ArticleBrowseRecyclerAdapter() {
+-        super(new DiffUtil.ItemCallback<Article>() {
++        super(new DiffUtil.ItemCallback<NewsItem>() {
+             @Override
+-            public boolean areItemsTheSame(@NonNull Article oldItem, @NonNull Article newItem) {
+-                return oldItem.getUrl().equals(newItem.getUrl());
++            public boolean areItemsTheSame(@NonNull NewsItem oldItem, @NonNull NewsItem newItem) {
++                return oldItem.url.equals(newItem.url);
+             }
+ 
+             @Override
+-            public boolean areContentsTheSame(@NonNull Article oldItem, @NonNull Article newItem) {
+-                return Objects.equals(oldItem.getTitle(), newItem.getTitle())
+-                        && Objects.equals(oldItem.getDescription(), newItem.getDescription())
+-                        && Objects.equals(oldItem.getAuthor(), newItem.getAuthor());
++            public boolean areContentsTheSame(@NonNull NewsItem oldItem, @NonNull NewsItem newItem) {
++                return Objects.equals(oldItem.title, newItem.title)
++                        && Objects.equals(oldItem.description, newItem.description)
++                        && Objects.equals(oldItem.author, newItem.author);
+             }
+         });
+     }
+@@ -40,15 +38,15 @@
+ 
+     @Override
+     public void onBindViewHolder(@NonNull ArticleHolder holder, int position) {
+-        Article article = getItem(position);
+-        String title = article.getTitle();
+-        String description = article.getDescription();
+-        holder.title.setText(title == null || title.trim().isEmpty() ? article.getUrl() : title);
++        NewsItem article = getItem(position);
++        String title = article.title;
++        String description = article.description;
++        holder.title.setText(title == null || title.trim().isEmpty() ? article.url : title);
+         holder.description.setText(description);
+         holder.description.setVisibility(description == null || description.trim().isEmpty()
+                 ? View.GONE : View.VISIBLE);
+         holder.itemView.setOnClickListener(view -> view.getContext().startActivity(ArticleView.intent(
+-                view.getContext(), title, article.getUrl(), article.getAuthor(), description)));
++                view.getContext(), title, article.url, article.author, description)));
+     }
+ 
+     static final class ArticleHolder extends RecyclerView.ViewHolder {
+Index: app/src/main/java/com/example/myapplication/News_Fetcher.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.myapplication;\n\nimport android.util.Log;\n\nimport androidx.lifecycle.LiveData;\nimport androidx.lifecycle.MutableLiveData;\nimport androidx.lifecycle.ViewModel;\n\nimport com.kwabenaberko.newsapilib.NewsApiClient;\nimport com.kwabenaberko.newsapilib.models.Article;\nimport com.kwabenaberko.newsapilib.models.request.EverythingRequest;\nimport com.kwabenaberko.newsapilib.models.response.ArticleResponse;\n\nimport java.util.ArrayList;\n\npublic class News_Fetcher extends ViewModel {\n    private final String TAG = \"NEWS_FETCHER\";\n    private final String API_KEY = \"de7b5e27076d48329b616ffbf816543e\";\n    private final NewsApiClient newsApiClient = new NewsApiClient(API_KEY);\n\n    // 1. Private, writable holder for the data\n    private final MutableLiveData<ArrayList<Article>> articles = new MutableLiveData<>();\n    private final MutableLiveData<Boolean> error = new MutableLiveData<>();\n\n    // 2. Public, read-only view for the UI\n    public LiveData<ArrayList<Article>> getArticles() { return articles; }\n    public LiveData<Boolean> getError() { return error; }\n\n    public News_Fetcher() {\n\n    }\n\n    public void fetchArticles(String query) {\n        error.setValue(null);\n        newsApiClient.getEverything(\n                new EverythingRequest.Builder()\n                        .q(query)\n                        .language(\"en\")\n                        .pageSize(100)\n                        .build(),\n                new NewsApiClient.ArticlesResponseCallback() {\n                    @Override\n                    public void onSuccess(ArticleResponse response) {\n                        if (response == null || response.getArticles() == null) {\n                            error.postValue(true);\n                            return;\n                        }\n                        ArrayList<Article> validArticles = new ArrayList<>();\n                        for (Article article : response.getArticles()) {\n                            if (article != null && ArticleView.isArticleUrl(article.getUrl())) {\n                                validArticles.add(article);\n                            }\n                        }\n                        articles.postValue(validArticles);\n                    }\n\n                    @Override\n                    public void onFailure(Throwable e) {\n                        Log.d(TAG, \"news api failure\", e);\n                        error.postValue(true);\n                    }\n                });\n    }\n}\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/myapplication/News_Fetcher.java b/app/src/main/java/com/example/myapplication/News_Fetcher.java
+--- a/app/src/main/java/com/example/myapplication/News_Fetcher.java	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/app/src/main/java/com/example/myapplication/News_Fetcher.java	(date 1795113530229)
+@@ -6,59 +6,71 @@
+ import androidx.lifecycle.MutableLiveData;
+ import androidx.lifecycle.ViewModel;
+ 
+-import com.kwabenaberko.newsapilib.NewsApiClient;
+-import com.kwabenaberko.newsapilib.models.Article;
+-import com.kwabenaberko.newsapilib.models.request.EverythingRequest;
+-import com.kwabenaberko.newsapilib.models.response.ArticleResponse;
+-
++import java.io.IOException;
+ import java.util.ArrayList;
++import java.util.List;
+ 
+-public class News_Fetcher extends ViewModel {
+-    private final String TAG = "NEWS_FETCHER";
+-    private final String API_KEY = "de7b5e27076d48329b616ffbf816543e";
+-    private final NewsApiClient newsApiClient = new NewsApiClient(API_KEY);
++public class News_Fetcher extends ViewModel implements NewsSource {
++    private static final String TAG = "NEWS_FETCHER";
++    /** Country whose headlines the AI digest summarizes. */
++    private static final String HEADLINES_COUNTRY = "us";
++
++    /** The key comes from local.properties (newsapi.key) through BuildConfig; see the README. */
++    private final NewsApiService api =
++            new NewsApiService(NewsApiService.DEFAULT_BASE_URL, BuildConfig.NEWS_API_KEY);
+ 
+     // 1. Private, writable holder for the data
+-    private final MutableLiveData<ArrayList<Article>> articles = new MutableLiveData<>();
++    private final MutableLiveData<ArrayList<NewsItem>> articles = new MutableLiveData<>();
+     private final MutableLiveData<Boolean> error = new MutableLiveData<>();
+ 
+     // 2. Public, read-only view for the UI
+-    public LiveData<ArrayList<Article>> getArticles() { return articles; }
++    public LiveData<ArrayList<NewsItem>> getArticles() { return articles; }
+     public LiveData<Boolean> getError() { return error; }
+ 
+     public News_Fetcher() {
+ 
+     }
+ 
+-    public void fetchArticles(String query) {
+-        error.setValue(null);
+-        newsApiClient.getEverything(
+-                new EverythingRequest.Builder()
+-                        .q(query)
+-                        .language("en")
+-                        .pageSize(100)
+-                        .build(),
+-                new NewsApiClient.ArticlesResponseCallback() {
+-                    @Override
+-                    public void onSuccess(ArticleResponse response) {
+-                        if (response == null || response.getArticles() == null) {
+-                            error.postValue(true);
+-                            return;
+-                        }
+-                        ArrayList<Article> validArticles = new ArrayList<>();
+-                        for (Article article : response.getArticles()) {
+-                            if (article != null && ArticleView.isArticleUrl(article.getUrl())) {
+-                                validArticles.add(article);
+-                            }
+-                        }
+-                        articles.postValue(validArticles);
+-                    }
++    /** False when no NewsAPI key was configured, so loading can only fail. */
++    static boolean hasApiKey() {
++        return !BuildConfig.NEWS_API_KEY.trim().isEmpty();
++    }
++
++    /** Today's top headlines for a category such as "sports", used by the AI digest. */
++    @Override
++    public void fetchTopHeadlines(String category, int pageSize, NewsSource.Callback callback) {
++        Log.d(TAG, "top headlines request: " + category);
++        new Thread(() -> {
++            List<NewsItem> items;
++            try {
++                items = onlyArticles(api.topHeadlines(category, HEADLINES_COUNTRY, pageSize));
++            } catch (IOException e) {
++                Log.w(TAG, "top headlines failure for " + category, e);
++                callback.onError(e);
++                return;
++            }
++            callback.onArticles(items);
++        }, "news-headlines").start();
++    }
+ 
+-                    @Override
+-                    public void onFailure(Throwable e) {
+-                        Log.d(TAG, "news api failure", e);
+-                        error.postValue(true);
+-                    }
+-                });
++    public void fetchArticles(String query) {
++        error.setValue(null);
++        new Thread(() -> {
++            try {
++                articles.postValue(new ArrayList<>(onlyArticles(api.everything(query, "en", 100))));
++            } catch (IOException e) {
++                Log.w(TAG, "news api failure", e);
++                error.postValue(true);
++            }
++        }, "news-articles").start();
+     }
++
++    /** Keeps the articles that have a usable web address. */
++    private static List<NewsItem> onlyArticles(List<NewsItem> items) {
++        List<NewsItem> valid = new ArrayList<>();
++        for (NewsItem item : items) {
++            if (ArticleView.isArticleUrl(item.url)) valid.add(item);
++        }
++        return valid;
++    }
+ }
+Index: README.md
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+># Discuss\n\nDiscuss uses Firebase Authentication for sign-in and NewsAPI for article browsing. Contacts, ratings, saved articles, groups, messages and blocks are stored in SQLite on the current installation. An account becomes discoverable by username or UID after it opens the app on that installation.\n\n## Local verification\n\nWith the Android SDK configured, run the following commands from the project directory:\n\n```powershell\n.\\gradlew.bat testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug\n```\n\nOn macOS or Linux, use `./gradlew` in place of `.\\gradlew.bat`. With one emulator or device connected and `adb` on your path, install the APKs in place and run the tests. This preserves the installed app's data and sign-in session.\n\n```text\nadb install -r app/build/outputs/apk/debug/app-debug.apk\nadb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk\nadb shell am instrument -w com.example.myapplication.test/androidx.test.runner.AndroidJUnitRunner\n```\n\n1. Sign in with two Firebase test accounts on the same installation, signing out between accounts via **Account → Sign out**.\n2. As the first account, open **Contacts**, add the second account by username, and tap its row to submit a rating. Change your rating and verify that the average updates.\n3. Open an article from the feed and tap **Save to library**. Confirm it appears in **Account → My profile → Recent Articles**.\n4. Open **Chats → New group**, enter a name, select the contact and an optional saved article, and create the group. Send a message, reopen the group, and confirm that the history persists.\n5. Sign in as the second account on that installation. Open the group and reply. From the first account, block the second account from its profile and check that its messages are hidden. Open **Contacts → Blocked users** to unblock it.\n6. Remove the second account from **Contacts** and confirm the row disappears.\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/README.md b/README.md
+--- a/README.md	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/README.md	(date 1795113684965)
+@@ -2,6 +2,29 @@
+ 
+ Discuss uses Firebase Authentication for sign-in and NewsAPI for article browsing. Contacts, ratings, saved articles, groups, messages and blocks are stored in SQLite on the current installation. An account becomes discoverable by username or UID after it opens the app on that installation.
+ 
++## API keys
++
++Keys are not stored in the source code. Put them in `local.properties` in the project root, which Git ignores, then rebuild:
++
++```properties
++newsapi.key=your-newsapi-key
++# Optional. Turns on AI summaries in the AI digest:
++deepseek.api.key=sk-your-key
++# Optional overrides; these are the defaults:
++# deepseek.base.url=https://api.deepseek.com
++# deepseek.model=deepseek-flash
++```
++
++The `NEWS_API_KEY`, `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` and `DEEPSEEK_MODEL` environment variables work too, which suits CI. Get a NewsAPI key at [newsapi.org](https://newsapi.org/). Without one, the news feed and the AI digest show a message that the key is missing.
++
++The values are compiled into the app through `BuildConfig`, so a key set this way can be extracted from the APK. For a released app, send these requests through your own backend instead. Check the DeepSeek model name against [DeepSeek's API docs](https://api-docs.deepseek.com/) if requests are rejected.
++
++## AI news digest
++
++**Menu → AI digest** opens an assistant that summarizes today's headlines. Pick a topic (top stories, sports, technology, business, science, health or entertainment) and it fetches that category's top headlines from NewsAPI, then asks DeepSeek for a short digest. You can then ask follow-up questions about the same stories. Tap a source to read the article.
++
++Without a DeepSeek key the screen still works: it shows the plain top headlines instead, and says so.
++
+ ## Local verification
+ 
+ With the Android SDK configured, run the following commands from the project directory:
+Index: gradle/libs.versions.toml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>[versions]\nagp = \"9.5.1\"\njunit = \"4.13.2\"\njunitVersion = \"1.3.0\"\nespressoCore = \"3.7.0\"\nappcompat = \"1.8.0\"\nmaterial = \"1.14.0\"\nactivityKtx = \"1.13.0\"\nconstraintlayout = \"2.2.2\"\nrecyclerview = \"1.4.0\"\nprotoliteWellKnownTypes = \"19.0.0\"\nfirebaseBom = \"35.2.0\"\nnewsApi = \"1.0.2\"\nlifecycle = \"2.11.0\"\n\n[libraries]\nnews-api = { module = \"com.github.KwabenBerko:News-API-Java\", version.ref = \"newsApi\" }\nfirebase-bom = { module = \"com.google.firebase:firebase-bom\", version.ref = \"firebaseBom\" }\nfirebase-analytics = { module = \"com.google.firebase:firebase-analytics\" }\nfirebase-database = { module = \"com.google.firebase:firebase-database\" }\nfirebase-auth = { module = \"com.google.firebase:firebase-auth\" }\nlifecycle-viewmodel = { module = \"androidx.lifecycle:lifecycle-viewmodel\", version.ref = \"lifecycle\" }\nlifecycle-livedata = { module = \"androidx.lifecycle:lifecycle-livedata\", version.ref = \"lifecycle\" }\njunit = { group = \"junit\", name = \"junit\", version.ref = \"junit\" }\next-junit = { group = \"androidx.test.ext\", name = \"junit\", version.ref = \"junitVersion\" }\nespresso-core = { group = \"androidx.test.espresso\", name = \"espresso-core\", version.ref = \"espressoCore\" }\nappcompat = { group = \"androidx.appcompat\", name = \"appcompat\", version.ref = \"appcompat\" }\nmaterial = { group = \"com.google.android.material\", name = \"material\", version.ref = \"material\" }\nactivity-ktx = { group = \"androidx.activity\", name = \"activity-ktx\", version.ref = \"activityKtx\" }\nconstraintlayout = { group = \"androidx.constraintlayout\", name = \"constraintlayout\", version.ref = \"constraintlayout\" }\nrecyclerview = { group = \"androidx.recyclerview\", name = \"recyclerview\", version.ref = \"recyclerview\" }\nprotolite-well-known-types = { group = \"com.google.firebase\", name = \"protolite-well-known-types\", version.ref = \"protoliteWellKnownTypes\" }\n\n[plugins]\nandroid-application = { id = \"com.android.application\", version.ref = \"agp\" }\n\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+--- a/gradle/libs.versions.toml	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/gradle/libs.versions.toml	(date 1795113530292)
+@@ -10,15 +10,15 @@
+ recyclerview = "1.4.0"
+ protoliteWellKnownTypes = "19.0.0"
+ firebaseBom = "35.2.0"
+-newsApi = "1.0.2"
+ lifecycle = "2.11.0"
++orgJson = "20240303"
+ 
+ [libraries]
+-news-api = { module = "com.github.KwabenBerko:News-API-Java", version.ref = "newsApi" }
+ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+ firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
+ firebase-database = { module = "com.google.firebase:firebase-database" }
+ firebase-auth = { module = "com.google.firebase:firebase-auth" }
++json = { module = "org.json:json", version.ref = "orgJson" }
+ lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
+ lifecycle-livedata = { module = "androidx.lifecycle:lifecycle-livedata", version.ref = "lifecycle" }
+ junit = { group = "junit", name = "junit", version.ref = "junit" }
+Index: app/src/main/java/com/example/myapplication/ArticleBrowse.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.myapplication;\n\nimport android.content.Intent;\nimport android.os.Bundle;\nimport android.view.View;\nimport android.widget.TextView;\n\nimport androidx.lifecycle.ViewModelProvider;\nimport androidx.recyclerview.widget.RecyclerView;\n\nimport com.google.android.material.dialog.MaterialAlertDialogBuilder;\nimport com.google.firebase.auth.FirebaseAuth;\n\npublic class ArticleBrowse extends SignedInActivity {\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        if (isFinishing()) return;\n        setContentView(R.layout.activity_article_browse);\n\n        RecyclerView recycler = findViewById(R.id.article_browse_recycler);\n        ArticleBrowseRecyclerAdapter adapter = new ArticleBrowseRecyclerAdapter();\n        recycler.setAdapter(adapter);\n\n        TextView status = findViewById(R.id.articleStatus);\n        News_Fetcher news = new ViewModelProvider(this).get(News_Fetcher.class);\n        news.getArticles().observe(this, articles -> {\n            adapter.submitList(articles);\n            status.setText(getString(R.string.no_articles));\n            status.setVisibility(articles.isEmpty() ? View.VISIBLE : View.GONE);\n        });\n        news.getError().observe(this, error -> {\n            if (Boolean.TRUE.equals(error)) {\n                status.setText(getString(R.string.article_load_error));\n                status.setVisibility(View.VISIBLE);\n            }\n        });\n\n        findViewById(R.id.article_browse_refresh_button).setOnClickListener(view -> fetchArticles(news, status));\n        if (savedInstanceState == null) fetchArticles(news, status);\n\n        findViewById(R.id.openContacts).setOnClickListener(view ->\n                startActivity(new Intent(this, ContactActivity.class)));\n        findViewById(R.id.openGroups).setOnClickListener(view ->\n                startActivity(new Intent(this, GroupListActivity.class)));\n        findViewById(R.id.accountMenu).setOnClickListener(view ->\n                new MaterialAlertDialogBuilder(this)\n                        .setTitle(getString(R.string.account_title))\n                        .setItems(new String[]{getString(R.string.my_profile), getString(R.string.sign_out)}, (dialog, item) -> {\n                            if (item == 0) startActivity(new Intent(this, ProfileActivity.class));\n                            else signOut();\n                        })\n                        .show());\n    }\n\n    private void fetchArticles(News_Fetcher news, TextView status) {\n        status.setText(getString(R.string.loading_articles));\n        status.setVisibility(View.VISIBLE);\n        news.fetchArticles(\"economics + europe\");\n    }\n\n    private void signOut() {\n        FirebaseAuth.getInstance().signOut();\n        startActivity(new Intent(this, WelcomePage.class)\n                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));\n    }\n}\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/myapplication/ArticleBrowse.java b/app/src/main/java/com/example/myapplication/ArticleBrowse.java
+--- a/app/src/main/java/com/example/myapplication/ArticleBrowse.java	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/app/src/main/java/com/example/myapplication/ArticleBrowse.java	(date 1795113530261)
+@@ -31,7 +31,8 @@
+         });
+         news.getError().observe(this, error -> {
+             if (Boolean.TRUE.equals(error)) {
+-                status.setText(getString(R.string.article_load_error));
++                status.setText(getString(News_Fetcher.hasApiKey()
++                        ? R.string.article_load_error : R.string.news_key_missing));
+                 status.setVisibility(View.VISIBLE);
+             }
+         });
+@@ -39,6 +40,8 @@
+         findViewById(R.id.article_browse_refresh_button).setOnClickListener(view -> fetchArticles(news, status));
+         if (savedInstanceState == null) fetchArticles(news, status);
+ 
++        findViewById(R.id.openDigest).setOnClickListener(view ->
++                startActivity(new Intent(this, NewsDigestActivity.class)));
+         findViewById(R.id.openContacts).setOnClickListener(view ->
+                 startActivity(new Intent(this, ContactActivity.class)));
+         findViewById(R.id.openGroups).setOnClickListener(view ->
+Index: app/src/main/res/values/strings.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><resources>\n    <string name=\"app_name\">Discuss</string>\n    <string name=\"action_login\">Login</string>\n    <string name=\"action_sign_up\">Sign Up</string>\n    <string name=\"action_create_account\">Create Account</string>\n    <string name=\"login_title\">Welcome back</string>\n    <string name=\"login_subtitle\">Sign in to Discuss.</string>\n    <string name=\"login_link\">Don\\'t have an account? Sign up</string>\n    <string name=\"signup_title\">Create account</string>\n    <string name=\"signup_subtitle\">Use an email and a password of at least 6 characters.</string>\n    <string name=\"signup_link\">Already have an account? Log in</string>\n    <string name=\"email_address\">Email address</string>\n    <string name=\"password\">Password</string>\n    <string name=\"username\">Username</string>\n    <string name=\"news_title\">News</string>\n    <string name=\"contacts_title\">Contacts</string>\n    <string name=\"chats_title\">Chats</string>\n    <string name=\"account_title\">Account</string>\n    <string name=\"refresh_articles\">Refresh articles</string>\n    <string name=\"share_article\">Share</string>\n    <string name=\"save_article\">Save to library</string>\n    <string name=\"blocked_users\">Blocked users</string>\n    <string name=\"add_contact_description\">Add contact</string>\n    <string name=\"no_contacts\">No contacts yet.</string>\n    <string name=\"create_group_title\">Create group chat</string>\n    <string name=\"group_name\">Group name</string>\n    <string name=\"select_contacts\">Select contacts</string>\n    <string name=\"share_saved_articles\">Share saved articles (optional)</string>\n    <string name=\"create_group\">Create group</string>\n    <string name=\"no_messages\">No messages yet.</string>\n    <string name=\"message_hint\">Message…</string>\n    <string name=\"send_message\">Send message</string>\n    <string name=\"group_chats\">Group chats</string>\n    <string name=\"new_group\">New group</string>\n    <string name=\"no_groups\">No group chats yet.</string>\n    <string name=\"back\">Back</string>\n    <string name=\"rate_user\">Rate user</string>\n    <string name=\"block_user\">Block user</string>\n    <string name=\"recent_articles\">Saved articles</string>\n    <string name=\"remove_contact_description\">Remove contact</string>\n    <string name=\"no_articles\">No articles found.</string>\n    <string name=\"article_load_error\">Unable to load articles. Try refreshing.</string>\n    <string name=\"loading_articles\">Loading articles…</string>\n    <string name=\"my_profile\">My profile</string>\n    <string name=\"sign_out\">Sign out</string>\n    <string name=\"article_unavailable\">Article unavailable.</string>\n    <string name=\"article_saved\">Article saved to your library.</string>\n    <string name=\"remove_contact_prompt\">Remove contact?</string>\n    <string name=\"action_remove\">Remove</string>\n    <string name=\"action_cancel\">Cancel</string>\n    <string name=\"action_add\">Add</string>\n    <string name=\"action_done\">Done</string>\n    <string name=\"contact_search_hint\">Username or UID</string>\n    <string name=\"unknown_local_user\">No local user matches. They must sign in on this device first.</string>\n    <string name=\"cannot_add_self\">Choose another user.</string>\n    <string name=\"contact_blocked\">This user is unavailable while a block is active.</string>\n    <string name=\"duplicate_contact\">This user is already in your contacts.</string>\n    <string name=\"empty_block_list\">You haven\\'t blocked anyone.</string>\n    <string name=\"contact_required\">Add an available contact first.</string>\n    <string name=\"saved_article_required\">Save an article to your library to share it.</string>\n    <string name=\"group_name_required\">Enter a group name.</string>\n    <string name=\"group_create_failed\">Unable to create the group. Try again.</string>\n    <string name=\"group_unavailable\">This group is unavailable.</string>\n    <string name=\"send_message_failed\">Unable to send the message. Try again.</string>\n    <string name=\"email_required\">Email is required</string>\n    <string name=\"invalid_email\">Enter a valid email address</string>\n    <string name=\"password_required\">Password is required</string>\n    <string name=\"login_in_progress\">Logging in…</string>\n    <string name=\"login_success\">Login successful!</string>\n    <string name=\"login_failed\">Login failed. Check your credentials.</string>\n    <string name=\"username_required\">Username is required</string>\n    <string name=\"short_password\">Password must be at least 6 characters</string>\n    <string name=\"signup_in_progress\">Creating account…</string>\n    <string name=\"signup_failed\">Signup failed: %1$s</string>\n    <string name=\"unknown_error\">Unknown error</string>\n    <string name=\"signup_user_unavailable\">Account created, but user unavailable</string>\n    <string name=\"signup_display_name_failed\">Account created, but username could not be saved</string>\n    <string name=\"signup_success\">Account created successfully!</string>\n    <string name=\"profile_unavailable\">Profile unavailable.</string>\n    <string name=\"no_ratings\">No ratings yet</string>\n    <string name=\"average_rating\">Average rating %1$.1f / 5</string>\n    <string name=\"unblock_user\">Unblock user</string>\n    <string name=\"articles_blocked\">Articles are unavailable while a block is active.</string>\n    <string name=\"no_saved_articles\">No saved articles yet.</string>\n    <string name=\"rate_user_prompt\">Rate @%1$s</string>\n    <string name=\"action_block\">Block</string>\n    <string name=\"action_unblock\">Unblock</string>\n    <string name=\"block_prompt\">Block @%1$s?</string>\n    <string name=\"unblock_prompt\">Unblock @%1$s?</string>\n    <string name=\"unblock_explanation\">Group messages from this user will be visible when both users have unblocked each other.</string>\n    <string name=\"block_explanation\">Your group messages will be hidden from each other, and new invites and ratings between you will be disabled.</string>\n    <string name=\"username_handle\">\\@%1$s</string>\n    <string name=\"message_self\">You</string>\n    <string name=\"message_shared_article\">Shared article\\n%1$s</string>\n    <string name=\"message_display\">%1$s · %2$s\\n%3$s</string>\n    <string name=\"message_sender_profile\">Open profile for %1$s</string>\n    <plurals name=\"rating_stars\">\n        <item quantity=\"one\">%d star</item>\n        <item quantity=\"other\">%d stars</item>\n    </plurals>\n</resources>\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+--- a/app/src/main/res/values/strings.xml	(revision 91434e199bfd955e928669292bd2fb8be2cc8a51)
++++ b/app/src/main/res/values/strings.xml	(date 1795113530261)
+@@ -39,6 +39,7 @@
+     <string name="recent_articles">Saved articles</string>
+     <string name="remove_contact_description">Remove contact</string>
+     <string name="no_articles">No articles found.</string>
++    <string name="news_key_missing">NewsAPI key missing. Add newsapi.key to local.properties and rebuild.</string>
+     <string name="article_load_error">Unable to load articles. Try refreshing.</string>
+     <string name="loading_articles">Loading articles…</string>
+     <string name="my_profile">My profile</string>
+@@ -98,4 +99,40 @@
+         <item quantity="one">%d star</item>
+         <item quantity="other">%d stars</item>
+     </plurals>
++
++    <!-- AI digest -->
++    <string name="digest_title">AI digest</string>
++    <string name="digest_subtitle">Pick a topic and I\'ll summarize today\'s headlines.</string>
++    <string name="digest_question_hint">Ask about these stories…</string>
++    <string name="digest_sources">Sources</string>
++    <string name="digest_ai_initial">AI</string>
++    <string name="digest_greeting">Hi! I can summarize today\'s news for you. Pick a topic below to start.</string>
++    <string name="digest_topic_chip">%1$s %2$s</string>
++    <string name="digest_fetching">Fetching today\'s %1$s news…</string>
++    <string name="digest_thinking">Thinking…</string>
++    <string name="digest_no_ai">DeepSeek isn\'t connected yet, so here are the top headlines instead. Add your key as deepseek.api.key in local.properties to get AI summaries.</string>
++    <string name="digest_no_ai_question">I need DeepSeek to answer questions. Add your key as deepseek.api.key in local.properties.</string>
++    <string name="digest_pick_topic">Pick a topic below first, then ask me about those stories.</string>
++    <string name="digest_empty">No %1$s headlines today. Try another topic.</string>
++    <string name="digest_error_news">Couldn\'t load the news. Check your connection and try again.</string>
++    <string name="digest_error_auth">DeepSeek rejected the API key. Check deepseek.api.key in local.properties.</string>
++    <string name="digest_error_balance">The DeepSeek account is out of balance.</string>
++    <string name="digest_error_rate">Too many requests. Wait a moment and try again.</string>
++    <string name="digest_error_server">DeepSeek is having trouble right now. Try again shortly.</string>
++    <string name="digest_error_request">DeepSeek couldn\'t process the request: %1$s</string>
++    <string name="digest_error_network">Couldn\'t reach DeepSeek. Check your connection.</string>
++    <string name="digest_error_response">DeepSeek sent an unexpected reply. Try again.</string>
++    <string name="digest_source_row">%1$d. %2$s \u2014 %3$s</string>
++    <string name="digest_source_plain">%1$d. %2$s</string>
++    <string name="topic_general">Top stories</string>
++    <string name="topic_sports">Sports</string>
++    <string name="topic_technology">Technology</string>
++    <string name="topic_business">Business</string>
++    <string name="topic_science">Science</string>
++    <string name="topic_health">Health</string>
++    <string name="topic_entertainment">Entertainment</string>
++    <plurals name="digest_summarizing">
++        <item quantity="one">Summarizing %d article…</item>
++        <item quantity="other">Summarizing %d articles…</item>
++    </plurals>
+ </resources>
