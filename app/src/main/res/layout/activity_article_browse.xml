@@ -6,67 +6,52 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="@dimen/screen_padding"
-        android:paddingTop="12dp"
-        android:text="@string/news_title"
-        android:textAppearance="@style/TextAppearance.Discuss.Heading" />
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:fillViewport="true"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/openContacts"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/contacts_title" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/openGroups"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/chats_title" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/accountMenu"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/account_title" />
-
-        </LinearLayout>
-    </HorizontalScrollView>
-
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/article_browse_refresh_button"
-        style="?attr/materialButtonOutlinedStyle"
-        android:layout_width="wrap_content"
+        android:id="@+id/scanPrintedArticle"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/screen_padding"
-        android:layout_marginBottom="8dp"
-        android:text="@string/refresh_articles" />
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:text="@string/scan_article" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/screen_padding">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/newsInterests"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/news_interests" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/article_browse_refresh_button"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/refresh_articles" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/articleStatus"
+        style="@style/Widget.Discuss.Empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:accessibilityLiveRegion="polite"
-        android:paddingHorizontal="@dimen/screen_padding"
-        android:paddingBottom="12dp"
-        android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
+        android:visibility="gone" />
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/newsProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:contentDescription="@string/loading_articles"
+        android:indeterminate="true"
+        android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/article_browse_recycler"

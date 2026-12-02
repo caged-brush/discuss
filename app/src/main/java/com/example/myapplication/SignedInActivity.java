@@ -29,12 +29,6 @@ abstract class SignedInActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
     }
 
-    @Override
-    public void setContentView(int layout) {
-        super.setContentView(layout);
-        ScreenInsets.apply(findViewById(R.id.main));
-    }
-
     protected void showMessage(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }

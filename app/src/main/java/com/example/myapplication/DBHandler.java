@@ -12,7 +12,7 @@ import java.util.UUID;
 
 public class DBHandler extends SQLiteOpenHelper {
     private static final String DB_NAME = "discuss";
-    private static final int DB_VERSION = 4;
+    private static final int DB_VERSION = 5;
     private static final String BLOCK_EXISTS =
             "EXISTS (SELECT 1 FROM block WHERE (blocker_uid=? AND blocked_uid=%1$s) "
                     + "OR (blocked_uid=? AND blocker_uid=%1$s))";
@@ -115,6 +115,10 @@ public class DBHandler extends SQLiteOpenHelper {
             migrateLegacyCatalog(db);
         } else if (oldVersion == 1) {
             createMessagesTable(db);
+        } else if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE messages ADD COLUMN parent_message_id INTEGER "
+                    + "REFERENCES messages(message_id) ON DELETE CASCADE");
+            createDiscussionIndex(db);
         }
     }
 
@@ -175,8 +179,14 @@ public class DBHandler extends SQLiteOpenHelper {
                 + "group_id TEXT NOT NULL REFERENCES chat_groups(group_id) ON DELETE CASCADE, "
                 + "sender_uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE, "
                 + "body TEXT NOT NULL CHECK (length(trim(body)) > 0), "
-                + "article_url TEXT, created_at INTEGER NOT NULL)");
+                + "article_url TEXT, created_at INTEGER NOT NULL, "
+                + "parent_message_id INTEGER REFERENCES messages(message_id) ON DELETE CASCADE)");
         db.execSQL("CREATE INDEX messages_by_group ON messages(group_id, message_id)");
+        createDiscussionIndex(db);
+    }
+
+    private void createDiscussionIndex(SQLiteDatabase db) {
+        db.execSQL("CREATE INDEX messages_by_discussion ON messages(parent_message_id, message_id)");
     }
 
     public void ensureUser(String uid, String displayName) {
@@ -352,7 +362,7 @@ public class DBHandler extends SQLiteOpenHelper {
                     if (!cursor.moveToFirst() || !ArticleView.isArticleUrl(cursor.getString(1))) {
                         throw new IllegalArgumentException("A selected article is no longer available.");
                     }
-                    insertMessage(db, groupId, creatorUid, cursor.getString(0), cursor.getString(1));
+                    insertMessage(db, groupId, creatorUid, cursor.getString(0), cursor.getString(1), 0);
                 }
             }
             db.setTransactionSuccessful();
@@ -381,6 +391,24 @@ public class DBHandler extends SQLiteOpenHelper {
     }
 
     public void sendMessage(String groupId, String senderUid, String body) {
+        sendMessage(groupId, senderUid, body, null, 0);
+    }
+
+    void shareArticle(String groupId, String senderUid, String title, String url) {
+        if (!ArticleView.isArticleUrl(url)) {
+            throw new IllegalArgumentException("This article is unavailable.");
+        }
+        sendMessage(groupId, senderUid, title, url, 0);
+    }
+
+    void sendDiscussionReply(String groupId, String senderUid, long articleMessageId, String body) {
+        if (articleMessageId <= 0) {
+            throw new IllegalArgumentException("This article discussion is unavailable.");
+        }
+        sendMessage(groupId, senderUid, body, null, articleMessageId);
+    }
+
+    private void sendMessage(String groupId, String senderUid, String body, String articleUrl, long parentId) {
         if (body.trim().isEmpty()) {
             throw new IllegalArgumentException("Enter a message.");
         }
@@ -390,24 +418,72 @@ public class DBHandler extends SQLiteOpenHelper {
             if (getGroupName(groupId, senderUid) == null) {
                 throw new IllegalArgumentException("This group is unavailable.");
             }
-            insertMessage(db, groupId, senderUid, body.trim(), null);
+            if (parentId != 0) {
+                try (Cursor article = getDiscussionArticle(groupId, senderUid, parentId)) {
+                    if (!article.moveToFirst() || !ArticleView.isArticleUrl(article.getString(1))) {
+                        throw new IllegalArgumentException("This article discussion is unavailable.");
+                    }
+                }
+            }
+            insertMessage(db, groupId, senderUid, body.trim(), articleUrl, parentId);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
         }
     }
 
-    private void insertMessage(SQLiteDatabase db, String groupId, String uid, String body, String articleUrl) {
+    private void insertMessage(SQLiteDatabase db, String groupId, String uid, String body, String articleUrl,
+                               long parentId) {
         ContentValues values = new ContentValues();
         values.put("group_id", groupId);
         values.put("sender_uid", uid);
         values.put("body", body);
         values.put("article_url", articleUrl);
+        if (parentId != 0) values.put("parent_message_id", parentId);
         values.put("created_at", System.currentTimeMillis());
         db.insertOrThrow("messages", null, values);
     }
 
     public Cursor getMessages(String groupId, String uid) {
+        return getMessages(groupId, uid, 0);
+    }
+
+    Cursor getSharedArticles(String groupId, String uid) {
+        return getReadableDatabase().rawQuery(
+                "SELECT m.message_id, m.body, m.article_url, "
+                        + "(SELECT COUNT(*) FROM messages reply "
+                        + "WHERE reply.parent_message_id=m.message_id AND reply.group_id=m.group_id "
+                        + "AND NOT " + String.format(BLOCK_EXISTS, "reply.sender_uid") + ") AS reply_count "
+                        + "FROM messages m JOIN chat_groups g ON g.group_id=m.group_id "
+                        + "LEFT JOIN group_members member ON member.group_id=g.group_id AND member.member_uid=? "
+                        + "WHERE m.group_id=? AND (member.member_uid IS NOT NULL OR g.creator_uid=?) "
+                        + "AND m.parent_message_id IS NULL AND m.article_url IS NOT NULL "
+                        + "AND NOT " + String.format(BLOCK_EXISTS, "m.sender_uid")
+                        + " ORDER BY m.message_id DESC",
+                new String[]{uid, uid, uid, groupId, uid, uid, uid});
+    }
+
+    Cursor getDiscussionArticle(String groupId, String uid, long articleMessageId) {
+        return getReadableDatabase().rawQuery(
+                "SELECT m.body, m.article_url FROM messages m "
+                        + "JOIN chat_groups g ON g.group_id=m.group_id "
+                        + "LEFT JOIN group_members member ON member.group_id=g.group_id AND member.member_uid=? "
+                        + "WHERE m.group_id=? AND m.message_id=? AND m.article_url IS NOT NULL "
+                        + "AND m.parent_message_id IS NULL AND (member.member_uid IS NOT NULL OR g.creator_uid=?) "
+                        + "AND NOT " + String.format(BLOCK_EXISTS, "m.sender_uid"),
+                new String[]{uid, groupId, Long.toString(articleMessageId), uid, uid, uid});
+    }
+
+    Cursor getMessages(String groupId, String uid, long articleMessageId) {
+        String discussionFilter = " AND m.parent_message_id IS NULL";
+        String[] args = {uid, groupId, uid, uid, uid};
+        if (articleMessageId != 0) {
+            discussionFilter = " AND m.parent_message_id=? AND EXISTS (SELECT 1 FROM messages root "
+                    + "WHERE root.message_id=m.parent_message_id AND root.group_id=m.group_id "
+                    + "AND root.article_url IS NOT NULL AND root.parent_message_id IS NULL "
+                    + "AND NOT " + String.format(BLOCK_EXISTS, "root.sender_uid") + ")";
+            args = new String[]{uid, groupId, uid, uid, uid, Long.toString(articleMessageId), uid, uid};
+        }
         return getReadableDatabase().rawQuery(
                 "SELECT m.sender_uid, u.username, m.body, m.article_url, m.created_at, m.message_id "
                         + "FROM messages m JOIN users u ON u.uid=m.sender_uid "
@@ -415,8 +491,7 @@ public class DBHandler extends SQLiteOpenHelper {
                         + "LEFT JOIN group_members member ON member.group_id=g.group_id AND member.member_uid=? "
                         + "WHERE m.group_id=? AND (member.member_uid IS NOT NULL OR g.creator_uid=?) "
                         + "AND NOT " + String.format(BLOCK_EXISTS, "m.sender_uid")
-                        + " ORDER BY m.message_id",
-                new String[]{uid, groupId, uid, uid, uid});
+                        + discussionFilter + " ORDER BY m.message_id", args);
     }
 
     public boolean hasContact(String ownerUid, String contactUid) {

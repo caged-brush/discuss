@@ -22,7 +22,7 @@ public class CreateGroupChat extends SignedInActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (isFinishing()) return;
-        setContentView(R.layout.activity_create_group_chat);
+        ScreenLayout.showPage(this, R.layout.activity_create_group_chat, getString(R.string.create_group_title));
 
         LinearLayout contactsView = findViewById(R.id.contactsContainer);
         try (Cursor cursor = db.getContacts(currentUid)) {

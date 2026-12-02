@@ -21,13 +21,42 @@
         <item name="android:textColorSecondary">@color/md_on_surface_variant</item>
     </style>
 
-    <style name="TextAppearance.Discuss.Heading" parent="TextAppearance.Material3.HeadlineSmall">
+    <style name="TextAppearance.Discuss.Heading" parent="TextAppearance.Material3.HeadlineMedium">
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
+    <style name="TextAppearance.Discuss.ScreenTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.Headline" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">serif</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.Discuss.Metadata" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
     <style name="TextAppearance.Discuss.Supporting" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="Widget.Discuss.Empty" parent="android:Widget.TextView">
+        <item name="android:gravity">center</item>
+        <item name="android:padding">24dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Discuss.Supporting</item>
+    </style>
+
+    <style name="Widget.Discuss.Connection" parent="android:Widget.TextView">
+        <item name="android:textAppearance">@style/TextAppearance.Discuss.Metadata</item>
+        <item name="android:background">@drawable/bg_status</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">6dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
     </style>
 
     <style name="Widget.Discuss.Panel" parent="Widget.Material3.CardView.Outlined">
