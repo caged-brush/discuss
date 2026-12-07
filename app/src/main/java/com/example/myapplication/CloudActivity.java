@@ -21,8 +21,11 @@ import java.util.function.Consumer;
 abstract class CloudActivity extends SignedInActivity {
     private final Map<Query, ValueEventListener> listeners = new LinkedHashMap<>();
 
+    /** True between onStart and onStop, when listeners are attached. */
+    private boolean listening;
+
     protected void watch(Query query, Consumer<DataSnapshot> receive) {
-        listeners.put(query, new ValueEventListener() {
+        ValueEventListener listener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 receive.accept(snapshot);
@@ -32,17 +35,22 @@ abstract class CloudActivity extends SignedInActivity {
             public void onCancelled(@NonNull DatabaseError error) {
                 showMessage(getString(R.string.cloud_access_failed, error.getMessage()));
             }
-        });
+        };
+        listeners.put(query, listener);
+        // A watch registered after onStart (for example from inside another listener) must attach now.
+        if (listening) query.addValueEventListener(listener);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
+        listening = true;
         listeners.forEach(Query::addValueEventListener);
     }
 
     @Override
     protected void onStop() {
+        listening = false;
         listeners.forEach(Query::removeEventListener);
         super.onStop();
     }
