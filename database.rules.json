@@ -45,8 +45,50 @@
         "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
         "lon": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
         "note": { ".validate": "newData.isString() && newData.val().length <= 140" },
+        "clue": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "circle": { ".validate": "newData.isString() && newData.val().length <= 120 && root.child('groupDirectory').child(auth.uid).child(newData.val()).exists()" },
         "createdAt": { ".validate": "newData.isNumber()" },
         "$other": { ".validate": false }
+      }
+    },
+    "iconContinuations": {
+      "$icon": {
+        ".indexOn": ["createdAt"],
+        ".read": "auth != null",
+        "$part": {
+          ".write": "auth != null && ((!data.exists() && newData.child('author').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('author').val() === auth.uid || root.child('mapIcons').child($icon).child('author').val() === auth.uid)))",
+          ".validate": "newData.hasChildren(['author', 'text', 'createdAt']) && root.child('mapIcons').child($icon).exists()",
+          "author": { ".validate": "newData.val() === auth.uid" },
+          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500" },
+          "createdAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "iconLikes": {
+      "$icon": {
+        ".read": "auth != null",
+        "$voter": {
+          ".write": "auth != null && auth.uid === $voter && root.child('mapIcons').child($icon).child('author').val() !== auth.uid",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "iconOpens": {
+      "$icon": {
+        ".read": "auth != null",
+        "$viewer": {
+          ".write": "auth != null && auth.uid === $viewer && root.child('mapIcons').child($icon).child('author').val() !== auth.uid",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "iconReports": {
+      "$icon": {
+        "$reporter": {
+          ".write": "auth != null && auth.uid === $reporter",
+          ".validate": "newData.val() === true"
+        }
       }
     },
     "mapRoutes": {

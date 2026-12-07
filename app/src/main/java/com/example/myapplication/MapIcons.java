@@ -35,7 +35,7 @@ final class MapIcons {
         return value;
     }
 
-    static Map<String, Object> entry(String uid, String emoji, World world, double lat, double lon, String note) {
+    static Map<String, Object> entry(String uid, String emoji, World world, double lat, double lon, String note, String circle) {
         Map<String, Object> value = new HashMap<>();
         value.put("author", uid);
         value.put("emoji", emoji);
@@ -45,6 +45,7 @@ final class MapIcons {
         if (note != null && !note.trim().isEmpty()) {
             value.put("note", note.trim().length() > NOTE_LIMIT ? note.trim().substring(0, NOTE_LIMIT) : note.trim());
         }
+        if (circle != null) value.put("circle", circle);
         value.put("createdAt", ServerValue.TIMESTAMP);
         return value;
     }

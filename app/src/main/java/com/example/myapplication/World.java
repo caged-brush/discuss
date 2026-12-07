@@ -9,14 +9,14 @@ enum World {
             "🗄️", "🔬", "☣️", "🧪", "👁️", "🔦", "📼", "🚪"),
     JUON("juon", "👻", "Grudge universe", "Sorrow stays in the rooms where it happened", 0xFFC2465A, true,
             "👻", "🪞", "🚪", "🩸", "🕯️", "🧒", "📞", "🏚️"),
-    PIRATE("pirate", "🏴‍☠️", "Pirate Age (One Piece-inspired)", "Fan-made tales of tides, bounties and treasure", 0xFFE9774F, true,
+    PIRATE("pirate", "🏴‍☠️", "Pirate Age", "Fan-made tales of tides, bounties and treasure", 0xFFE9774F, true,
             "🏴‍☠️", "⚓", "🧭", "🗺️", "🍎", "🐙", "🦜", "💰",
             "@galleon", "@flag", "@anchor", "@map", "@compass", "@chest"),
     CONSPIRACY("conspiracy", "🕵️", "Conspiracy universe", "Everything is connected. Nothing is checked.", 0xFF5C7AEA, true,
             "🕵️", "🛸", "🔺", "📡", "🧿", "🦅", "👽", "📎"),
     PARALLEL("parallel", "🌀", "Parallel universes", "The same city, a few degrees off", 0xFF3DC9C4, true,
             "🌀", "🪞", "🔁", "🌗", "🌌", "🧬", "🪐", "♾️"),
-    HISTORY("history", "📜", "Old news (history)", "Nothing under the sun is new", 0xFFD4A84B, false,
+    HISTORY("history", "📜", "Old news", "Nothing under the sun is new", 0xFFD4A84B, false,
             "📜", "🏛️", "⚔️", "📰", "🕰️", "🗝️", "⚖️", "📯");
 
     final String id;

@@ -77,7 +77,10 @@ public class ArticleView extends SignedInActivity {
         }
         ScreenLayout.showPage(this, R.layout.activity_article_view, getString(R.string.article_title));
         // Reading what is real in a place wakes the sealed legends there.
-        if (savedInstanceState == null) Unlocks.add(this, currentUid, getIntent().getStringExtra(EXTRA_UNLOCK));
+        if (savedInstanceState == null) {
+            Unlocks.add(this, currentUid, getIntent().getStringExtra(EXTRA_UNLOCK));
+            StoryUi.collect(this, Story.Fragment.SURFACE);
+        }
 
         String title = getIntent().getStringExtra("title");
         String articleTitle = title == null || title.trim().isEmpty() ? url : title.trim();

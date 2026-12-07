@@ -148,6 +148,36 @@
             android:padding="0dp"
             android:text="🧭"
             android:textSize="22sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/mapHistory"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:contentDescription="@string/history_title"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="📜"
+            android:textSize="22sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/mapStory"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:contentDescription="@string/story_journal"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="📓"
+            android:textSize="22sp" />
+
+
     </LinearLayout>
 
     <!-- The panel under the map: pull it up for filters and stories, down to read the map. -->

@@ -61,6 +61,9 @@ public class NewsMapActivity extends SignedInActivity {
     private String placingEmoji;
     private World placingWorld;
     private String placingNote;
+    private String placingCircle;
+    private final java.util.Map<String, String> circles = new java.util.LinkedHashMap<>();
+    private java.util.Set<String> reportedIcons = new java.util.HashSet<>();
     private int knownUnlocked = -1;
     /** Name tags show once the map is zoomed in enough for them not to pile up. */
     private boolean labels;
@@ -330,7 +333,10 @@ public class NewsMapActivity extends SignedInActivity {
                 Double lat = icon.child("lat").getValue(Double.class);
                 Double lon = icon.child("lon").getValue(Double.class);
                 String emoji = icon.child("emoji").getValue(String.class);
+                String circle = icon.child("circle").getValue(String.class);
                 if (world == null || lat == null || lon == null || emoji == null || !worldShown(world)) continue;
+                if (reportedIcons.contains(icon.getKey())) continue;
+                if (circle != null && !circles.containsKey(circle)) continue;
                 Marker sticker = new Marker(map);
                 sticker.setPosition(new GeoPoint(lat, lon));
                 sticker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
@@ -487,8 +493,12 @@ public class NewsMapActivity extends SignedInActivity {
             map.invalidate();
         });
         findViewById(R.id.mapEditRoutes).setAlpha(0.6f);
+        findViewById(R.id.mapHistory).setOnClickListener(view -> showHistory());
+        findViewById(R.id.mapStory).setOnClickListener(view -> StoryUi.journal(this, currentUid, null));
+        if (!Story.prologueSeen(this, currentUid)) StoryUi.prologue(this, currentUid, 0, null);
+        reportedIcons = IconSocial.hidden(this, currentUid);
+        loadCircles();
     }
-
 
     /** A sheet to pick a world, an emoji and an optional note; then the next tap on the map places it. */
     private void chooseIcon() {
@@ -571,12 +581,41 @@ public class NewsMapActivity extends SignedInActivity {
         noteParams.topMargin = pad / 2;
         box.addView(noteBox, noteParams);
 
+        final String[] circleChoice = {null};
+        if (!circles.isEmpty()) {
+            TextView visibleTo = new TextView(this);
+            visibleTo.setText(R.string.place_visible_to);
+            visibleTo.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+            visibleTo.setPadding(0, pad / 2, 0, 0);
+            box.addView(visibleTo);
+            com.google.android.material.chip.ChipGroup who = new com.google.android.material.chip.ChipGroup(this);
+            who.setSingleSelection(true);
+            who.setSelectionRequired(true);
+            com.google.android.material.chip.Chip everyone = new com.google.android.material.chip.Chip(this);
+            everyone.setId(View.generateViewId());
+            everyone.setText(R.string.place_everyone);
+            everyone.setCheckable(true);
+            everyone.setOnClickListener(v -> circleChoice[0] = null);
+            who.addView(everyone);
+            who.check(everyone.getId());
+            for (java.util.Map.Entry<String, String> circle : circles.entrySet()) {
+                com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+                chip.setId(View.generateViewId());
+                chip.setText("\uD83D\uDD12 " + circle.getValue());
+                chip.setCheckable(true);
+                chip.setOnClickListener(v -> circleChoice[0] = circle.getKey());
+                who.addView(chip);
+            }
+            box.addView(who);
+        }
+
         com.google.android.material.button.MaterialButton go = new com.google.android.material.button.MaterialButton(this);
         go.setText(R.string.place_action);
         go.setOnClickListener(v -> {
             placingEmoji = emoji[0];
             placingWorld = chosen[0];
             placingNote = note.getText() == null ? "" : note.getText().toString();
+            placingCircle = circleChoice[0];
             dialog.dismiss();
             showPlacingBanner();
         });
@@ -598,13 +637,14 @@ public class NewsMapActivity extends SignedInActivity {
     private void stopPlacing() {
         placingEmoji = null;
         placingWorld = null;
+        placingCircle = null;
         linkingFrom = null;
         findViewById(R.id.mapPlacing).setVisibility(View.GONE);
     }
 
     private void dropIcon(GeoPoint point) {
         MapIcons.root().push().setValue(MapIcons.entry(currentUid, placingEmoji, placingWorld,
-                point.getLatitude(), point.getLongitude(), placingNote), (error, ref) -> {
+                point.getLatitude(), point.getLongitude(), placingNote, placingCircle), (error, ref) -> {
             if (error != null) showMessage(error.getMessage());
             else {
                 showMessage(getString(R.string.place_done));
@@ -770,7 +810,9 @@ public class NewsMapActivity extends SignedInActivity {
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad, pad, pad);
         TextView kicker = new TextView(this);
-        kicker.setText(Glyphs.text(icon.child("emoji").getValue(String.class), world) + "  " + world.title);
+        String circleKey = icon.child("circle").getValue(String.class);
+        kicker.setText(Glyphs.text(icon.child("emoji").getValue(String.class), world) + "  " + world.title
+                + (circleKey != null && circles.containsKey(circleKey) ? "  \uD83D\uDD12 " + circles.get(circleKey) : ""));
         kicker.setTextAppearance(R.style.TextAppearance_Discuss_Kicker);
         box.addView(kicker);
         TextView head = new TextView(this);
@@ -788,6 +830,7 @@ public class NewsMapActivity extends SignedInActivity {
             box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        if (world == World.PIRATE) addHunt(box, icon, own, pad);
         if (own && editRoutes) {
             TextView sizeLabel = new TextView(this);
             sizeLabel.setText(R.string.icon_size);
@@ -825,6 +868,24 @@ public class NewsMapActivity extends SignedInActivity {
             });
             box.addView(slider);
         }
+        if (!own) StoryUi.collect(this, Story.Fragment.PEER);
+        IconSocial.attach(this, box, icon, currentUid, own, new IconSocial.Host() {
+            @Override
+            public void continued() {
+                StoryUi.collect(NewsMapActivity.this, Story.Fragment.PEER);
+            }
+
+            @Override
+            public void message(String text) {
+                showMessage(text);
+            }
+
+            @Override
+            public void reload() {
+                reportedIcons = IconSocial.hidden(NewsMapActivity.this, currentUid);
+                showPins();
+            }
+        }, dialog::dismiss);
         TextView by = new TextView(this);
         by.setText(own ? R.string.icon_own : R.string.icon_other);
         by.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
@@ -842,6 +903,118 @@ public class NewsMapActivity extends SignedInActivity {
         }));
         dialog.setContentView(box);
         dialog.show();
+    }
+
+    /** Pirate marks can carry a riddle; routes decide the order in which marks are found. */
+    private void addHunt(LinearLayout box, com.google.firebase.database.DataSnapshot icon, boolean own, int pad) {
+        String key = icon.getKey();
+        java.util.Set<String> leadsHere = new java.util.HashSet<>();
+        for (com.google.firebase.database.DataSnapshot route : routeData) {
+            if (key.equals(route.child("to").getValue(String.class))) {
+                String from = route.child("from").getValue(String.class);
+                if (from != null) leadsHere.add(from);
+            }
+        }
+        String clue = icon.child("clue").getValue(String.class);
+        boolean chest = Hunt.isChest(icon.child("emoji").getValue(String.class));
+        if (clue == null && leadsHere.isEmpty() && !chest && !own) return;
+        boolean open = Hunt.open(this, currentUid, own, leadsHere);
+        TextView line = new TextView(this);
+        line.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+        line.setTextSize(16);
+        line.setPadding(0, pad / 2, 0, 0);
+        if (!open) {
+            line.setText(R.string.hunt_sealed);
+            box.addView(line);
+            return;
+        }
+        if (!own) Hunt.add(this, currentUid, key);
+        StringBuilder text = new StringBuilder();
+        if (clue != null) text.append("\uD83E\uDDED ").append(clue);
+        if (chest && !own && !leadsHere.isEmpty()) {
+            if (text.length() > 0) text.append("\n\n");
+            text.append(getString(R.string.hunt_treasure));
+        }
+        if (text.length() > 0) {
+            line.setText(text);
+            box.addView(line);
+        }
+        if (own) box.addView(sheetButton(clue == null ? R.string.hunt_write : R.string.hunt_edit,
+                v -> IconSocial.ask(this, R.string.hunt_write, Hunt.CLUE_LIMIT, clue == null ? "" : clue, value -> {
+                    java.util.Map<String, Object> update = new java.util.HashMap<>();
+                    update.put("clue", value);
+                    MapIcons.root().child(key).updateChildren(update, (error, ref) -> {
+                        if (error != null) showMessage(error.getMessage());
+                        else loadIcons();
+                    });
+                })));
+    }
+
+    /** Circles (groups) this reader belongs to, for icons shared with just one. */
+    private void loadCircles() {
+        com.google.firebase.database.FirebaseDatabase.getInstance().getReference("groupDirectory").child(currentUid)
+                .get().addOnSuccessListener(snapshot -> {
+                    if (isFinishing()) return;
+                    circles.clear();
+                    for (com.google.firebase.database.DataSnapshot owner : snapshot.getChildren()) {
+                        for (com.google.firebase.database.DataSnapshot group : owner.getChildren()) {
+                            String title = group.getValue(String.class);
+                            if (title != null) circles.put(owner.getKey() + "/" + group.getKey(), title);
+                        }
+                    }
+                    showPins();
+                });
+    }
+
+    private void showHistory() {
+        GeoPoint center = (GeoPoint) map.getMapCenter();
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
+        TextView head = new TextView(this);
+        head.setText(R.string.history_title);
+        head.setTextAppearance(R.style.TextAppearance_Discuss_Heading);
+        box.addView(head);
+        TextView note = new TextView(this);
+        note.setText(R.string.history_loading);
+        note.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+        note.setPadding(0, pad / 2, 0, 0);
+        box.addView(note);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
+        dialog.setContentView(scroll);
+        dialog.show();
+        IO.execute(() -> {
+            java.util.List<HistoryNearby.Entry> entries;
+            try {
+                entries = HistoryNearby.around(center.getLatitude(), center.getLongitude());
+            } catch (java.io.IOException e) {
+                runOnUiThread(() -> note.setText(R.string.history_failed));
+                return;
+            }
+            java.util.List<HistoryNearby.Entry> shown = entries;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                note.setText(shown.isEmpty() ? getString(R.string.history_none) : getString(R.string.history_hint));
+                for (HistoryNearby.Entry entry : shown) {
+                    TextView row = new TextView(this);
+                    row.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+                    row.setTextSize(15);
+                    row.setPadding(0, pad / 2, 0, pad / 2);
+                    android.text.SpannableString line = new android.text.SpannableString(
+                            entry.title + (entry.summary.isEmpty() ? "" : "\n" + entry.summary));
+                    line.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0,
+                            entry.title.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    row.setText(line);
+                    row.setOnClickListener(v -> startActivity(new android.content.Intent(
+                            android.content.Intent.ACTION_VIEW, android.net.Uri.parse(entry.url()))));
+                    box.addView(row);
+                }
+            });
+        });
     }
 
     private com.google.android.material.button.MaterialButton sheetButton(int label, View.OnClickListener click) {
@@ -885,6 +1058,10 @@ public class NewsMapActivity extends SignedInActivity {
             spec.text = lore.text;
             spec.echo = lore.echo;
             spec.autoNews = layerGroup.getCheckedButtonId() == R.id.layerBoth;
+        }
+        if (open) {
+            if (lore.world == World.HISTORY) StoryUi.collect(this, Story.Fragment.ARCHIVE);
+            else StoryUi.collect(this, Story.Fragment.BENEATH);
         }
         ReaderSheet.show(this, spec);
     }
