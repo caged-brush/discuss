@@ -167,6 +167,14 @@
             app:icon="@drawable/ic_bookmark_border" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/puzzleAction"
+            style="@style/Widget.Discuss.ReadingAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/puzzle_action"
+            app:icon="@drawable/ic_puzzle" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/openInBrowserAction"
             style="@style/Widget.Discuss.ReadingAction"
             android:layout_width="wrap_content"

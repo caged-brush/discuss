@@ -120,6 +120,7 @@ public class NewsMapActivity extends SignedInActivity {
         map.getOverlays().add(new MapEventsOverlay(new MapEventsReceiver() {
             @Override
             public boolean singleTapConfirmedHelper(GeoPoint point) {
+                org.osmdroid.views.overlay.infowindow.InfoWindow.closeAllInfoWindowsOn(map);
                 if (placingEmoji != null) {
                     dropIcon(point);
                     return true;
@@ -174,6 +175,9 @@ public class NewsMapActivity extends SignedInActivity {
         });
         setUpWorlds();
         setUpTools();
+        CloudSave.restoreIfFresh(this, currentUid, () -> runOnUiThread(() -> showMessage(getString(R.string.cloud_restored))));
+        Expedition.demo = getSharedPreferences(SignedInActivity.PREFS_NOTICES, MODE_PRIVATE).getBoolean("demo", false);
+        Notifier.rescheduleFull(this, currentUid);
         scaleGroup.check(R.id.scaleCountry);
         kindGroup.check(R.id.kindNews);
         MaterialButtonToggleGroup.OnButtonCheckedListener again = (group, id, checked) -> {
@@ -198,8 +202,30 @@ public class NewsMapActivity extends SignedInActivity {
             if (state.containsKey("placeLat")) {
                 select(state.getDouble("placeLat"), state.getDouble("placeLon"), false);
             }
-        } else if (LocationHelper.hasPermission(this)) {
+        } else if (LocationHelper.hasPermission(this) && !Expedition.journeyActive(this, currentUid)) {
             useMyLocation();
+        }
+        resumeJourney(savedInstanceState == null);
+    }
+
+    /** A journey survives the app closing: put the world, layer, position and any unpicked boon back. */
+    private void resumeJourney(boolean recenter) {
+        if (!Story.prologueSeen(this, currentUid) || !Expedition.journeyActive(this, currentUid)) return;
+        World world = World.find(Expedition.journeyWorld(this, currentUid));
+        if (world != null && world != worldFilter) {
+            worldFilter = world;
+            setUpWorlds();
+        }
+        layerGroup.check(R.id.layerLegends);
+        double[] at = Expedition.position(this, currentUid);
+        if (recenter && at != null) {
+            map.getController().setZoom(6.0);
+            map.getController().setCenter(new GeoPoint(at[0], at[1]));
+        }
+        updatePlayer();
+        if (Expedition.takePendingBuff(this, currentUid)) {
+            StoryUi.chooseBuff(this, currentUid, getString(R.string.exp_journey_title, Expedition.spawnName(this, currentUid)),
+                    getString(R.string.exp_journey_begin), this::updatePlayer);
         }
     }
 
@@ -232,6 +258,82 @@ public class NewsMapActivity extends SignedInActivity {
 
     /** Legends wear the full dusk veil, Both half of it; Real shows the plain map unless Beneath is chosen. */
     /** Swaps the base map when the style setting, layer or worldview calls for a different one. */
+    /** The Start journey button: pick a world, then begin a run somewhere random. Viewing other maps never needs this. */
+    private void chooseJourneyWorld() {
+        if (!Story.prologueSeen(this, currentUid) || Expedition.journeyActive(this, currentUid)) return;
+        World[] all = World.values();
+        String[] names = new String[all.length];
+        int[] picked = {0};
+        for (int i = 0; i < all.length; i++) {
+            names[i] = all[i].emoji + " " + all[i].title;
+            if (all[i] == worldFilter) picked[0] = i;
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle(R.string.start_title)
+                .setSingleChoiceItems(names, picked[0], (d, which) -> picked[0] = which)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.start_go, (d, w) -> startJourney(all[picked[0]])).show();
+    }
+
+    private void startJourney(World world) {
+        Notifier.askPermission(this);
+        Expedition.startJourney(this, currentUid);
+        Expedition.setJourneyWorld(this, currentUid, world.id);
+        worldFilter = world;
+        setUpWorlds();
+        if (layerGroup.getCheckedButtonId() == R.id.layerLegends) {
+            applyBaseMap();
+            showPins();
+        } else {
+            layerGroup.check(R.id.layerLegends);
+        }
+        double[] start = Expedition.position(this, currentUid);
+        map.getController().setZoom(6.0);
+        map.getController().setCenter(new GeoPoint(start[0], start[1]));
+        Sfx.play(this, R.raw.sfx_door);
+        updatePlayer();
+        Runnable pick = () -> {
+            if (Expedition.takePendingBuff(this, currentUid)) {
+                StoryUi.chooseBuff(this, currentUid, getString(R.string.exp_journey_title, Expedition.spawnName(this, currentUid)),
+                        getString(R.string.exp_journey_begin), this::updatePlayer);
+            }
+        };
+        if (world == World.PIRATE) {
+            // Each world can open with its own cover picture.
+            StoryUi.picture(this, R.drawable.story_viking, getString(R.string.cover_pirate))
+                    .setTitle(world.title).setCancelable(false)
+                    .setPositiveButton(R.string.cover_go, (d, w) -> pick.run()).show();
+        } else {
+            pick.run();
+        }
+    }
+
+    /** Returning home banks the haul. Called from the Journal, and on launch since a journey cannot outlive the screen. */
+    private void endJourney() {
+        if (currentUid == null || !Story.prologueSeen(this, currentUid) || !Expedition.journeyActive(this, currentUid)) return;
+        int[] back = Expedition.returnHome(this, currentUid);
+        showMessage(getString(R.string.exp_returned, back[0], back[1]));
+        updatePlayer();
+    }
+
+    /** Tapping a pin opens two buttons beside it: View (the story) or Travel (set out for it on a journey). */
+    private boolean pinTapped(Marker marker, String name, Runnable view) {
+        org.osmdroid.views.overlay.infowindow.InfoWindow.closeAllInfoWindowsOn(map);
+        if (linkingFrom != null || placingEmoji != null) {
+            view.run();
+            return true;
+        }
+        GeoPoint at = marker.getPosition();
+        marker.setInfoWindow(new PinActions(map, view, () -> {
+            if (!Expedition.journeyActive(this, currentUid)) {
+                showMessage(getString(R.string.pin_need_journey));
+                return;
+            }
+            StoryUi.confirmTravel(this, currentUid, name, at.getLatitude(), at.getLongitude(), this::updatePlayer);
+        }));
+        marker.showInfoWindow();
+        return true;
+    }
+
     private void applyBaseMap() {
         boolean legends = layerGroup != null && layerGroup.getCheckedButtonId() != R.id.layerReal;
         org.osmdroid.tileprovider.tilesource.ITileSource wanted = MapTiles.source(this, legends, worldFilter);
@@ -302,10 +404,7 @@ public class NewsMapActivity extends SignedInActivity {
                 pin.setIcon(PinStyle.pin(this, false, label));
                 realPoints.add(point);
             }
-            pin.setOnMarkerClickListener((marker, view) -> {
-                showPost(post, legend);
-                return true;
-            });
+            pin.setOnMarkerClickListener((marker, view) -> pinTapped(marker, name == null ? post.title : name, () -> showPost(post, legend)));
             markers.add(pin);
         }
         if (layer != R.id.layerReal) {
@@ -320,10 +419,7 @@ public class NewsMapActivity extends SignedInActivity {
                 String label = !labels ? null : open ? lore.city() : getString(R.string.sealed_label);
                 pin.setIcon(PinStyle.legend(this, lore.world, label, !open));
                 pin.setAlpha(!open ? 0.7f : glow ? 1f : 0.5f);
-                pin.setOnMarkerClickListener((marker, view) -> {
-                    showLore(lore);
-                    return true;
-                });
+                pin.setOnMarkerClickListener((marker, view) -> pinTapped(marker, open ? lore.city() : getString(R.string.sealed_label), () -> showLore(lore)));
                 markers.add(pin);
                 if (glow) glowPoints.add(point);
             }
@@ -494,7 +590,9 @@ public class NewsMapActivity extends SignedInActivity {
         });
         findViewById(R.id.mapEditRoutes).setAlpha(0.6f);
         findViewById(R.id.mapHistory).setOnClickListener(view -> showHistory());
-        findViewById(R.id.mapStory).setOnClickListener(view -> StoryUi.journal(this, currentUid, place, null));
+        findViewById(R.id.mapStory).setOnClickListener(view -> StoryUi.journal(this, currentUid, place, this::endJourney, null));
+        findViewById(R.id.mapStart).setOnClickListener(view -> chooseJourneyWorld());
+        findViewById(R.id.mapHud).setOnClickListener(view -> findViewById(R.id.mapStory).performClick());
         if (!Story.prologueSeen(this, currentUid)) StoryUi.prologue(this, currentUid, 0, null);
         reportedIcons = IconSocial.hidden(this, currentUid);
         loadCircles();
@@ -1223,16 +1321,182 @@ public class NewsMapActivity extends SignedInActivity {
             setUpWorlds();
             int unlocked = Unlocks.count(this, currentUid, Lore.ALL);
             if (knownUnlocked >= 0 && unlocked > knownUnlocked) {
-                com.google.android.material.snackbar.Snackbar.make(findViewById(R.id.main),
-                        R.string.unlocked_message, com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+                showMessage(getString(R.string.unlocked_message));
             }
             knownUnlocked = unlocked;
             loadPins();
+            ticker.removeCallbacks(tick);
+            ticker.post(tick);
         }
+    }
+
+    private Marker playerMarker;
+    private final java.util.List<Marker> nodeMarkers = new java.util.ArrayList<>();
+    private String nodesKey = "";
+    private org.osmdroid.views.overlay.Polyline tripLine;
+    private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            updatePlayer();
+            ticker.postDelayed(this, 1000);
+        }
+    };
+
+    /** The traveller's own icon: a gold compass disc, so players can see where they stand in the other world. */
+    /** Shows the journey's marked places as "?" rifts, and redraws them only when the set changes. */
+    private void syncNodes(boolean journey) {
+        java.util.List<Expedition.Node> nodes = journey ? Expedition.nodes(this, currentUid) : new java.util.ArrayList<>();
+        StringBuilder key = new StringBuilder();
+        for (Expedition.Node node : nodes) key.append(node.name).append(node.lat);
+        if (key.toString().equals(nodesKey)) return;
+        nodesKey = key.toString();
+        for (Marker marker : nodeMarkers) map.getOverlays().remove(marker);
+        nodeMarkers.clear();
+        for (Expedition.Node node : nodes) {
+            Marker marker = new Marker(map);
+            marker.setIcon(nodeIcon());
+            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
+            marker.setPosition(new GeoPoint(node.lat, node.lon));
+            marker.setTitle(node.name);
+            marker.setOnMarkerClickListener((m, view) -> {
+                StoryUi.visitNode(this, currentUid, node, this::updatePlayer);
+                return true;
+            });
+            map.getOverlays().add(marker);
+            nodeMarkers.add(marker);
+        }
+        map.invalidate();
+    }
+
+    private android.graphics.drawable.Drawable nodeIcon() {
+        float d = getResources().getDisplayMetrics().density;
+        int size = Math.round(34 * d);
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        float c = size / 2f;
+        paint.setColor(0x669A6BE0);
+        canvas.drawCircle(c, c, c, paint);
+        paint.setColor(0xFF2A1A45);
+        canvas.drawCircle(c, c, c * 0.68f, paint);
+        paint.setStyle(android.graphics.Paint.Style.STROKE);
+        paint.setStrokeWidth(2f * d);
+        paint.setColor(0xFFB58CF2);
+        canvas.drawCircle(c, c, c * 0.68f, paint);
+        paint.setStyle(android.graphics.Paint.Style.FILL);
+        paint.setColor(0xFFF2E6FF);
+        paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+        paint.setFakeBoldText(true);
+        paint.setTextSize(c * 1.05f);
+        canvas.drawText("?", c, c + c * 0.36f, paint);
+        return new android.graphics.drawable.BitmapDrawable(getResources(), bitmap);
+    }
+
+    private android.graphics.drawable.Drawable playerIcon() {
+        float d = getResources().getDisplayMetrics().density;
+        int size = Math.round(40 * d);
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        float c = size / 2f;
+        paint.setColor(0x55F2C46D);
+        canvas.drawCircle(c, c, c, paint);
+        paint.setColor(0xFFF2C46D);
+        canvas.drawCircle(c, c, c * 0.62f, paint);
+        paint.setStyle(android.graphics.Paint.Style.STROKE);
+        paint.setStrokeWidth(2.5f * d);
+        paint.setColor(0xFF3B1F0B);
+        canvas.drawCircle(c, c, c * 0.62f, paint);
+        paint.setStyle(android.graphics.Paint.Style.FILL);
+        android.graphics.Path needle = new android.graphics.Path();
+        needle.moveTo(c, c - c * 0.42f);
+        needle.lineTo(c + c * 0.16f, c);
+        needle.lineTo(c, c + c * 0.42f);
+        needle.lineTo(c - c * 0.16f, c);
+        needle.close();
+        paint.setColor(0xFFA3261A);
+        canvas.drawPath(needle, paint);
+        paint.setColor(0xFF3B1F0B);
+        canvas.drawCircle(c, c, 2.5f * d, paint);
+        return new android.graphics.drawable.BitmapDrawable(getResources(), bitmap);
+    }
+
+    /** Moves the traveller's icon along its trip and lands the trip when its time is up. */
+    private void updateHud() {
+        View hud = findViewById(R.id.mapHud);
+        if (hud == null || currentUid == null) return;
+        View start = findViewById(R.id.mapStart);
+        if (!Story.prologueSeen(this, currentUid)) {
+            hud.setVisibility(View.GONE);
+            start.setVisibility(View.GONE);
+            return;
+        }
+        start.setVisibility(Expedition.journeyActive(this, currentUid) ? View.GONE : View.VISIBLE);
+        hud.setVisibility(View.VISIBLE);
+        int energy = Expedition.energy(this, currentUid);
+        ((TextView) findViewById(R.id.hudEnergy)).setText(getString(R.string.hud_energy, energy, Expedition.MAX_ENERGY));
+        com.google.android.material.progressindicator.LinearProgressIndicator bar = findViewById(R.id.hudEnergyBar);
+        bar.setMax(Expedition.MAX_ENERGY);
+        bar.setProgress(energy);
+        boolean journey = Expedition.journeyActive(this, currentUid);
+        findViewById(R.id.hudJourney).setVisibility(journey ? View.VISIBLE : View.GONE);
+        if (!journey) return;
+        int weight = Expedition.weight(this, currentUid);
+        ((TextView) findViewById(R.id.hudWeight)).setText(getString(R.string.hud_weight, weight));
+        com.google.android.material.progressindicator.LinearProgressIndicator weightBar = findViewById(R.id.hudWeightBar);
+        weightBar.setMax(100);
+        weightBar.setProgress(weight);
+        int hp = Expedition.hp(this, currentUid);
+        ((TextView) findViewById(R.id.hudHp)).setText(getString(R.string.hud_hp, hp, Expedition.MAX_HP));
+        com.google.android.material.progressindicator.LinearProgressIndicator hpBar = findViewById(R.id.hudHpBar);
+        hpBar.setMax(Expedition.MAX_HP);
+        hpBar.setProgress(hp);
+    }
+
+    private void updatePlayer() {
+        if (map == null || currentUid == null) return;
+        updateHud();
+        boolean journey = Expedition.journeyActive(this, currentUid);
+        double[] at = journey ? Expedition.position(this, currentUid) : null;
+        syncNodes(journey);
+        if (at == null) {
+            if (playerMarker != null) map.getOverlays().remove(playerMarker);
+            if (tripLine != null) map.getOverlays().remove(tripLine);
+            playerMarker = null;
+            tripLine = null;
+            map.invalidate();
+            return;
+        }
+        if (playerMarker == null) {
+            playerMarker = new Marker(map);
+            playerMarker.setIcon(playerIcon());
+            playerMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
+            playerMarker.setTitle(getString(R.string.exp_you));
+            map.getOverlays().add(playerMarker);
+        }
+        playerMarker.setPosition(new GeoPoint(at[0], at[1]));
+        double[] target = Expedition.tripTarget(this, currentUid);
+        if (target != null) {
+            if (tripLine == null) {
+                tripLine = new org.osmdroid.views.overlay.Polyline();
+                tripLine.getOutlinePaint().setColor(0xCCF2C46D);
+                tripLine.getOutlinePaint().setStrokeWidth(5f);
+                tripLine.getOutlinePaint().setPathEffect(new android.graphics.DashPathEffect(new float[]{18f, 14f}, 0));
+                map.getOverlays().add(map.getOverlays().indexOf(playerMarker), tripLine);
+            }
+            tripLine.setPoints(java.util.Arrays.asList(new GeoPoint(at[0], at[1]), new GeoPoint(target[0], target[1])));
+        } else if (tripLine != null) {
+            map.getOverlays().remove(tripLine);
+            tripLine = null;
+        }
+        map.invalidate();
+        StoryUi.arrive(this, currentUid, () -> { });
     }
 
     @Override
     protected void onPause() {
+        ticker.removeCallbacks(tick);
         if (map != null) map.onPause();
         super.onPause();
     }

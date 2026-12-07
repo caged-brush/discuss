@@ -32,6 +32,32 @@ public class SettingsActivity extends SignedInActivity {
         setUpNight();
         setUpWorldPicker();
         setUpNearbySwitch();
+        com.google.android.material.materialswitch.MaterialSwitch sfx = findViewById(R.id.sfxSwitch);
+        sfx.setChecked(Sfx.enabled(this));
+        sfx.setOnCheckedChangeListener((button, checked) -> Sfx.setEnabled(this, checked));
+        String uid = com.google.firebase.auth.FirebaseAuth.getInstance().getUid();
+        com.google.android.material.materialswitch.MaterialSwitch demo = findViewById(R.id.demoSwitch);
+        demo.setChecked(Expedition.demo);
+        demo.setOnCheckedChangeListener((button, checked) -> {
+            Expedition.demo = checked;
+            getSharedPreferences(SignedInActivity.PREFS_NOTICES, MODE_PRIVATE).edit().putBoolean("demo", checked).apply();
+        });
+        com.google.android.material.materialswitch.MaterialSwitch arrive = findViewById(R.id.arriveSwitch);
+        arrive.setChecked(Notifier.arriveOn(this));
+        arrive.setOnCheckedChangeListener((button, checked) -> {
+            Notifier.setArrive(this, checked);
+            if (checked) Notifier.askPermission(this);
+        });
+        com.google.android.material.materialswitch.MaterialSwitch full = findViewById(R.id.fullSwitch);
+        full.setChecked(Notifier.fullOn(this));
+        full.setOnCheckedChangeListener((button, checked) -> {
+            Notifier.setFull(this, checked, uid);
+            if (checked) Notifier.askPermission(this);
+        });
+        com.google.android.material.materialswitch.MaterialSwitch notices = findViewById(R.id.noticeSwitch);
+        android.content.SharedPreferences prefs = getSharedPreferences(PREFS_NOTICES, MODE_PRIVATE);
+        notices.setChecked(!prefs.getBoolean(KEY_HIDE_NOTICES, false));
+        notices.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean(KEY_HIDE_NOTICES, !checked).apply());
     }
 
     /** The base map: OpenStreetMap, a Mapbox style, or a Studio style of your own. */

@@ -61,6 +61,79 @@
             app:icon="@drawable/ic_my_location" />
     </LinearLayout>
 
+    <!-- Game HUD: energy always (once the story begins); weight and health only on a journey. Kept small so the map stays clear. -->
+    <LinearLayout
+        android:id="@+id/mapHud"
+        android:layout_width="92dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_pill_surface"
+        android:clickable="true"
+        android:contentDescription="@string/story_journal"
+        android:elevation="3dp"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/hudEnergy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="11sp" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/hudEnergyBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:indicatorColor="#C9961A"
+            app:trackCornerRadius="2dp"
+            app:trackThickness="4dp" />
+
+        <LinearLayout
+            android:id="@+id/hudJourney"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/hudWeight"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="11sp" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/hudWeightBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:indicatorColor="#A3261A"
+                app:trackCornerRadius="2dp"
+                app:trackThickness="4dp" />
+
+            <TextView
+                android:id="@+id/hudHp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="11sp" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/hudHpBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:indicatorColor="#3E7B3A"
+                app:trackCornerRadius="2dp"
+                app:trackThickness="4dp" />
+        </LinearLayout>
+    </LinearLayout>
+
     <HorizontalScrollView
         android:id="@+id/mapWorldScroll"
         android:layout_width="match_parent"
@@ -103,6 +176,18 @@
             android:inputType="none"
             android:textSize="14sp" />
     </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/mapStart"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="116dp"
+        android:elevation="3dp"
+        android:text="@string/start_journey"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/mapPlacing"

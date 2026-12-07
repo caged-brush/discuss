@@ -11,6 +11,16 @@
         }
       }
     },
+    "gameSaves": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['data', 'at'])",
+        "data": { ".validate": "newData.isString() && newData.val().length <= 40000" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
     "userNames": {
       ".read": "auth != null",
       "$uid": {

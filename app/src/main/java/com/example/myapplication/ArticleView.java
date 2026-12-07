@@ -87,7 +87,9 @@ public class ArticleView extends SignedInActivity {
         String author = getIntent().getStringExtra("author");
         String description = getIntent().getStringExtra("desc");
         recommendations = new NewsRecommendations(this, currentUid);
-        if (savedInstanceState == null) recommendations.opened(url, articleTitle, description);
+        if (savedInstanceState == null) {
+            recommendations.opened(url, articleTitle, description);
+        }
         TextView heading = findViewById(R.id.article_view_title);
         heading.setText(articleTitle);
         TextView byline = findViewById(R.id.articleByline);
@@ -176,11 +178,16 @@ public class ArticleView extends SignedInActivity {
             wakeActions();
             startActivity(WhisperThreadActivity.intent(this, url, articleTitle));
         });
+        findViewById(R.id.puzzleAction).setOnClickListener(view -> {
+            wakeActions();
+            String sourceHost = Uri.parse(url).getHost();
+            PuzzleUi.challenge(this, url, articleTitle, sourceHost == null ? "" : sourceHost, description);
+        });
         findViewById(R.id.openInBrowserAction).setOnClickListener(view -> {
             wakeActions();
             openInBrowser(Uri.parse(url));
         });
-        for (int id : new int[]{R.id.shareToGroup, R.id.whisperAction, R.id.shareArticle, R.id.saveToLib, R.id.openInBrowserAction}) {
+        for (int id : new int[]{R.id.shareToGroup, R.id.whisperAction, R.id.shareArticle, R.id.saveToLib, R.id.puzzleAction, R.id.openInBrowserAction}) {
             View action = findViewById(id);
             TooltipCompat.setTooltipText(action, action.getContentDescription());
         }

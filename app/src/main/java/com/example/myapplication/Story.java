@@ -16,7 +16,7 @@ final class Story {
         SURFACE("WHO", "Read a real news story in the Surface world.",
                 "Every collapse began as a headline someone scrolled past. The message must be sent to those who read the news, not to those who make it."),
         ARCHIVE("WHEN", "Open a legend from Old news.",
-                "The 1986 telegram was not a warning. It was a return address. Whoever sent it was already standing in 2047, reading the same archive you hold now."),
+                "The first signal in 1986 was not a warning. It was a return address. Whoever sent it was already standing in 2047, reading the same archive you hold now."),
         BENEATH("WHERE", "Open a legend in any other world Beneath.",
                 "The worlds do not run side by side. They lean on each other, and the weight rests on one small place: a quiet town whose name the news never prints."),
         PEER("WHAT", "Open an icon left by another traveller, or add to a story.",
@@ -34,12 +34,13 @@ final class Story {
     }
 
     static final String[] PROLOGUE = {
-            "2047.\n\nEvery screen on Earth is showing the same headline:\n\n“NO ONE LEFT TO READ THIS.”\n\nFirst the outbreak. Then the missiles. Then the ash, and a winter that has not ended. The last working newsroom is a ruin called Hearsay.",
-            "In its archive lies a clipping nobody can explain.\n\n3 March 1986. A telegram reaches eleven newspapers on four continents:\n\n“THE QUIET ONE WAKES IN 2047. ASK THE LONG-DEAD.”\n\nNo sender. No trace of the wire it travelled on. It is still the oldest unsolved mystery in the archive.",
-            "A woman in a cracked lab coat finds you in the snow.\n\n“Dr. Okoye,” she says. “No time. This compass moves you between worldlines. I gave one to you and to six others, all as lost as you are.”\n\nShe presses a brass disc into your palm. When you look up, she is gone.",
-            "The Delphi Institute spent decades on a puzzle in the archive. Every researcher who came close to an answer met a run of absurd bad luck: lost files, stalled trains, a lamp that fell at the wrong second.\n\nThe Institute's scholars gave the pushback a name, borrowed from the Greek goddess of necessity: Ananke's Weight. The nearer you come to the truth, the harder the dice are loaded against you.",
-            "The compass shows four fragments of the Keystone message, the words that must reach the past before the telegram is sent.\n\nThey hide in real headlines, in old news, in the worlds Beneath, and in what other travellers leave on the map.\n\nOpen the journal 📓 to see what you have found."
+            "2047.\n\nThe Will of the World has turned on humanity. First the dead stood up. Then the missiles flew. Then the ash, and a winter that has not ended. Every disaster arrived in an order too neat to be chance, as if someone were writing it.",
+            "On an ordinary street in an ordinary year, a worn-out old man in a cracked lab coat finds you and holds out a brass disc.\n\n“Dr. Satoshi Nakamoto,” he says. “I come from a future you have not lived. In my timeline the Will of the World vented its wrath: zombies, nuclear winter, disasters without end. I crossed back to stop it, and I cannot do it alone. This is a worldline compass. Take it. I am commissioning you to find a way to defeat the Will.”",
+            "“Why the news? Because the news is how the Will works. Every headline is a thread of fate it is weaving, one small event at a time, toward 2047. Read them closely. Each puzzle you solve cuts a thread and spoils its design.”\n\nThe Will notices. Scholars once named its pushback Ananke's Weight: the nearer you come to the truth, the harder the dice are loaded against you.",
+            "The compass shows four fragments of the Keystone, the words that, sent to the past, can undo the Will's design.\n\nThey hide in real headlines, in the worlds Beneath, and in what other travellers leave on the map. Every journey into the Otherworld begins somewhere new, and you will not know what waits at each rift until you arrive.\n\nOpen the journal \uD83D\uDCD3 to see what you have found."
     };
+    /** One picture per prologue page: the broken world, the doctor, the threat of fate, and other worlds. */
+    static final int[] PROLOGUE_ART = {R.drawable.story_broken, R.drawable.story_doctor, R.drawable.story_fate, R.drawable.story_worlds};
 
     private Story() {}
 
@@ -76,6 +77,22 @@ final class Story {
         if (!all.add(fragment.name())) return false;
         prefs(context, uid).edit().putStringSet("found", all).apply();
         return true;
+    }
+
+    static boolean bossDown(Context context, String uid) {
+        return prefs(context, uid).getBoolean("boss", false);
+    }
+
+    static void setBossDown(Context context, String uid) {
+        prefs(context, uid).edit().putBoolean("boss", true).apply();
+    }
+
+    static boolean howToSeen(Context context, String uid) {
+        return prefs(context, uid).getBoolean("howto", false);
+    }
+
+    static void markHowToSeen(Context context, String uid) {
+        prefs(context, uid).edit().putBoolean("howto", true).apply();
     }
 
     static String ending(Context context, String uid) {

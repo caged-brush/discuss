@@ -48,8 +48,47 @@ abstract class SignedInActivity extends AppCompatActivity {
                 .child(currentUid).setValue(name);
     }
 
+    static final String PREFS_NOTICES = "notices";
+    static final String KEY_HIDE_NOTICES = "hide";
+    private androidx.appcompat.app.AlertDialog notice;
+
+    /**
+     * Shows a notice as a pop-up that stays until the player closes it, with a "Don't show these again"
+     * checkbox. Once that is ticked, notices fall back to a short toast. Settings can turn pop-ups back on.
+     */
     protected void showMessage(String message) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        if (isFinishing() || isDestroyed()) return;
+        if (getSharedPreferences(PREFS_NOTICES, MODE_PRIVATE).getBoolean(KEY_HIDE_NOTICES, false)) {
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (notice != null && notice.isShowing()) notice.dismiss();
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0);
+        android.widget.TextView text = new android.widget.TextView(this);
+        text.setText(message);
+        text.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+        text.setTextSize(16);
+        box.addView(text);
+        com.google.android.material.checkbox.MaterialCheckBox again = new com.google.android.material.checkbox.MaterialCheckBox(this);
+        again.setText(R.string.notice_dont_show);
+        box.addView(again);
+        notice = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setView(box)
+                .setPositiveButton(R.string.action_done, (d, w) -> {
+                    if (again.isChecked()) {
+                        getSharedPreferences(PREFS_NOTICES, MODE_PRIVATE).edit().putBoolean(KEY_HIDE_NOTICES, true).apply();
+                    }
+                })
+                .show();
+    }
+
+    @Override
+    protected void onStop() {
+        CloudSave.push(this, currentUid);
+        super.onStop();
     }
 
     @Override
