@@ -580,6 +580,9 @@ public class NewsMapActivity extends SignedInActivity {
     }
 
     private void setUpTools() {
+        // Placing icons by hand is switched off: the journey supplies the map's places.
+        findViewById(R.id.mapAddIcon).setVisibility(View.GONE);
+        findViewById(R.id.mapEditRoutes).setVisibility(View.GONE);
         findViewById(R.id.mapAddIcon).setOnClickListener(view -> chooseIcon());
         findViewById(R.id.mapPlacing).setOnClickListener(view -> stopPlacing());
         findViewById(R.id.mapEditRoutes).setOnClickListener(view -> {
@@ -1376,7 +1379,7 @@ public class NewsMapActivity extends SignedInActivity {
         nodeMarkers.clear();
         for (Expedition.Node node : nodes) {
             Marker marker = new Marker(map);
-            marker.setIcon(nodeIcon());
+            marker.setIcon(nodeIcon(node.type));
             marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
             marker.setPosition(new GeoPoint(node.lat, node.lon));
             marker.setTitle(node.name);
@@ -1390,27 +1393,31 @@ public class NewsMapActivity extends SignedInActivity {
         map.invalidate();
     }
 
-    private android.graphics.drawable.Drawable nodeIcon() {
+    /** A journey place, drawn by what waits there: clue chest, fight swords or shrine. */
+    private android.graphics.drawable.Drawable nodeIcon(char type) {
         float d = getResources().getDisplayMetrics().density;
-        int size = Math.round(34 * d);
+        int size = Math.round(38 * d);
+        int accent = type == 'F' ? 0xFFE0564F : type == 'S' ? 0xFF4FC9B8 : 0xFFF2C46D;
+        String glyph = type == 'F' ? "@swords" : type == 'S' ? "@shrine" : "@chest";
         android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
         android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
         android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         float c = size / 2f;
-        paint.setColor(0x669A6BE0);
+        paint.setColor((accent & 0xFFFFFF) | 0x55000000);
         canvas.drawCircle(c, c, c, paint);
-        paint.setColor(0xFF2A1A45);
-        canvas.drawCircle(c, c, c * 0.68f, paint);
+        paint.setColor(0xFF1E1230);
+        canvas.drawCircle(c, c, c * 0.74f, paint);
         paint.setStyle(android.graphics.Paint.Style.STROKE);
         paint.setStrokeWidth(2f * d);
-        paint.setColor(0xFFB58CF2);
-        canvas.drawCircle(c, c, c * 0.68f, paint);
-        paint.setStyle(android.graphics.Paint.Style.FILL);
-        paint.setColor(0xFFF2E6FF);
-        paint.setTextAlign(android.graphics.Paint.Align.CENTER);
-        paint.setFakeBoldText(true);
-        paint.setTextSize(c * 1.05f);
-        canvas.drawText("?", c, c + c * 0.36f, paint);
+        paint.setColor(accent);
+        canvas.drawCircle(c, c, c * 0.74f, paint);
+        android.graphics.drawable.Drawable icon = Glyphs.drawable(this, glyph);
+        if (icon != null) {
+            int inset = Math.round(c * 0.4f);
+            icon.setBounds(inset, inset, size - inset, size - inset);
+            icon.setTint(accent);
+            icon.draw(canvas);
+        }
         return new android.graphics.drawable.BitmapDrawable(getResources(), bitmap);
     }
 

@@ -47,3 +47,4 @@ Icons from https://game-icons.net, licensed CC BY 3.0 (https://creativecommons.o
 | key | lorc/skeleton-key |
 | scales | lorc/scales |
 | trumpet | delapouite/trumpet |
+| chest | delapouite/chest |
