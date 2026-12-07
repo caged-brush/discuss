@@ -14,13 +14,22 @@ final class Realm {
                 .getBoolean("beneath", false);
     }
 
-    /** A gentle dusk tint for map tiles in Beneath: dimmer and purple-leaning, but still a normal map. */
-    static android.graphics.ColorFilter mapTint() {
-        return new android.graphics.ColorMatrixColorFilter(new float[]{
-                0.40f, 0.12f, 0.06f, 0, 6,
-                0.10f, 0.38f, 0.08f, 0, 5,
-                0.10f, 0.12f, 0.46f, 0, 14,
-                0, 0, 0, 1, 0});
+    private static final float[] DUSK = {
+            0.40f, 0.12f, 0.06f, 0, 6,
+            0.10f, 0.38f, 0.08f, 0, 5,
+            0.10f, 0.12f, 0.46f, 0, 14,
+            0, 0, 0, 1, 0};
+
+    /**
+     * A veil over map tiles: 0 leaves them as drawn, 1 is the full purple dusk. The Legends layer
+     * wears the whole veil, Both wears half of it, so the two worlds read as one map seen through it.
+     */
+    static android.graphics.ColorFilter mapTint(float strength) {
+        if (strength <= 0f) return null;
+        float[] identity = {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0};
+        float[] mixed = new float[20];
+        for (int i = 0; i < 20; i++) mixed[i] = identity[i] + (DUSK[i] - identity[i]) * strength;
+        return new android.graphics.ColorMatrixColorFilter(mixed);
     }
 
     static void set(Context context, boolean beneath) {

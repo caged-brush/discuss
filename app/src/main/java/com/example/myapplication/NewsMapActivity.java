@@ -44,6 +44,9 @@ public class NewsMapActivity extends SignedInActivity {
     private MaterialButtonToggleGroup layerGroup;
     private List<BeneathLoader.Post> posts = new ArrayList<>();
     private final List<Marker> pins = new ArrayList<>();
+    private HaloOverlay halo;
+    /** Name tags show once the map is zoomed in enough for them not to pile up. */
+    private boolean labels;
     private MaterialButtonToggleGroup scaleGroup;
     private MaterialButtonToggleGroup kindGroup;
     private TextView placeLabel;
@@ -111,7 +114,22 @@ public class NewsMapActivity extends SignedInActivity {
             return false;
         });
 
-        if (Realm.beneath(this)) map.getOverlayManager().getTilesOverlay().setColorFilter(Realm.mapTint());
+        map.addMapListener(new org.osmdroid.events.MapListener() {
+            @Override
+            public boolean onScroll(org.osmdroid.events.ScrollEvent event) {
+                return false;
+            }
+
+            @Override
+            public boolean onZoom(org.osmdroid.events.ZoomEvent event) {
+                boolean show = event.getZoomLevel() >= 4.5;
+                if (show != labels && layerGroup != null) {
+                    labels = show;
+                    showPins();
+                }
+                return false;
+            }
+        });
         layerGroup = findViewById(R.id.mapLayers);
         layerGroup.check(R.id.layerBoth);
         layerGroup.addOnButtonCheckedListener((group, id, checked) -> {
@@ -174,86 +192,82 @@ public class NewsMapActivity extends SignedInActivity {
         });
     }
 
+    /** Legends wear the full dusk veil, Both half of it; Real shows the plain map unless Beneath is chosen. */
+    private void applyVeil(int layer) {
+        float strength = layer == R.id.layerLegends ? 1f : layer == R.id.layerBoth ? 0.5f : 0f;
+        if (Realm.beneath(this)) strength = Math.max(strength, 0.35f);
+        map.getOverlayManager().getTilesOverlay().setColorFilter(Realm.mapTint(strength));
+    }
+
+    private static String city(String location) {
+        if (location == null || location.trim().isEmpty()) return null;
+        int comma = location.indexOf(',');
+        return (comma < 0 ? location : location.substring(0, comma)).trim();
+    }
+
     private void showPins() {
         if (map == null) return;
         map.getOverlays().removeAll(pins);
         pins.clear();
+        if (halo != null) map.getOverlays().remove(halo);
+        halo = null;
         int layer = layerGroup.getCheckedButtonId();
+        applyVeil(layer);
+        labels = map.getZoomLevelDouble() >= 4.5;
+        List<Marker> markers = new ArrayList<>();
+        List<GeoPoint> legendPoints = new ArrayList<>();
+        List<GeoPoint> realPoints = new ArrayList<>();
         for (BeneathLoader.Post post : posts) {
             if (post.lat == null || post.lon == null) continue;
             boolean legend = post.tag.beneath;
             if (layer == R.id.layerReal && legend || layer == R.id.layerLegends && !legend) continue;
             Marker pin = new Marker(map);
-            pin.setPosition(new GeoPoint(post.lat, post.lon));
+            GeoPoint point = new GeoPoint(post.lat, post.lon);
+            pin.setPosition(point);
             pin.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-            pin.setIcon(androidx.core.content.ContextCompat.getDrawable(this,
-                    legend ? R.drawable.ic_pin_legend : R.drawable.ic_pin_real));
+            String name = city(post.location);
+            pin.setIcon(PinStyle.pin(this, legend, labels ? (name == null ? post.title : name) : null));
             pin.setOnMarkerClickListener((marker, view) -> {
                 showPost(post, legend);
                 return true;
             });
-            pins.add(pin);
-            map.getOverlays().add(pin);
+            markers.add(pin);
+            (legend ? legendPoints : realPoints).add(point);
         }
         if (layer != R.id.layerReal) {
             for (Lore lore : Lore.ALL) {
                 Marker pin = new Marker(map);
-                pin.setPosition(new GeoPoint(lore.lat, lore.lon));
+                GeoPoint point = new GeoPoint(lore.lat, lore.lon);
+                pin.setPosition(point);
                 pin.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-                pin.setIcon(androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_pin_legend));
+                pin.setIcon(PinStyle.pin(this, true, labels ? lore.city() : null));
                 pin.setOnMarkerClickListener((marker, view) -> {
                     showLore(lore);
                     return true;
                 });
-                pins.add(pin);
-                map.getOverlays().add(pin);
+                markers.add(pin);
+                legendPoints.add(point);
             }
         }
+        // Underneath the pins, the Both layer joins legends to nearby real stories and ripples around them.
+        if (layer == R.id.layerBoth) {
+            halo = new HaloOverlay(this, legendPoints, realPoints);
+            map.getOverlays().add(halo);
+        }
+        pins.addAll(markers);
+        map.getOverlays().addAll(markers);
         map.invalidate();
     }
 
     private void showLore(Lore lore) {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(lore.title)
-                .setMessage(lore.tag.display(this) + "\n📍 " + lore.place + " · "
-                        + getString(R.string.lore_archive_label) + "\n\n" + lore.text)
-                .setPositiveButton(R.string.pin_close, null)
-                .setNeutralButton(getString(R.string.lore_real_news, lore.city()), (dialog, item) -> showRealNews(lore))
-                .show();
-    }
-
-    /** The other half of a legend: what the real news says about the same town, one tap from the tale. */
-    private void showRealNews(Lore lore) {
-        showMessage(getString(R.string.lore_real_loading, lore.city()));
-        IO.execute(() -> {
-            List<NewsItem> found = new ArrayList<>();
-            try {
-                Set<String> urls = new HashSet<>();
-                for (NewsItem item : NewsHub.shared().search("\"" + lore.city() + "\"", 20)) {
-                    if (ArticleView.isArticleUrl(item.url) && urls.add(item.url)) found.add(item);
-                    if (found.size() == 6) break;
-                }
-            } catch (IOException e) {
-                found.clear();
-            }
-            runOnUiThread(() -> {
-                if (isFinishing()) return;
-                if (found.isEmpty()) {
-                    showMessage(getString(R.string.lore_real_none, lore.city()));
-                    return;
-                }
-                String[] titles = new String[found.size()];
-                for (int i = 0; i < titles.length; i++) titles[i] = found.get(i).title;
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle(getString(R.string.lore_real_title, lore.city()))
-                        .setItems(titles, (dialog, which) -> {
-                            NewsItem item = found.get(which);
-                            startActivity(ArticleView.intent(this, item.title, item.url, item.author, item.description));
-                        })
-                        .setNegativeButton(R.string.pin_close, null)
-                        .show();
-            });
-        });
+        ReaderSheet.Spec spec = new ReaderSheet.Spec();
+        spec.kicker = lore.tag.display(this) + " · " + getString(R.string.lore_archive_label);
+        spec.title = lore.title;
+        spec.place = "📍 " + lore.place;
+        spec.text = lore.text;
+        spec.newsCity = lore.city();
+        spec.autoNews = layerGroup.getCheckedButtonId() == R.id.layerBoth;
+        ReaderSheet.show(this, spec);
     }
 
     /** Under the real headlines, point at the archive's legends that belong to the same place. */
@@ -285,18 +299,20 @@ public class NewsMapActivity extends SignedInActivity {
     }
 
     private void showPost(BeneathLoader.Post post, boolean legend) {
-        String text = post.text == null ? "" : post.text.trim();
-        String excerpt = text.length() > 280 ? text.substring(0, 280) + "…" : text;
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(post.title)
-                .setMessage(post.tag.display(this) + (post.location == null ? "" : "\n📍 " + post.location)
-                        + "\n\n" + excerpt)
-                .setPositiveButton(R.string.pin_open, (dialog, item) -> startActivity(CloudGroups.address(
-                        new Intent(this, ScannedArticleActivity.class),
-                        CloudGroups.root().child("syncedGroups").child(post.owner).child(post.room))
-                        .putExtra(CloudGroups.ARTICLE, post.id)))
-                .setNegativeButton(R.string.pin_close, null)
-                .show();
+        ReaderSheet.Spec spec = new ReaderSheet.Spec();
+        spec.kicker = post.tag.display(this);
+        spec.title = post.title;
+        spec.place = post.location == null || post.location.isEmpty() ? null : "📍 " + post.location;
+        spec.text = post.text == null ? "" : post.text.trim();
+        spec.newsCity = city(post.location);
+        spec.autoNews = layerGroup.getCheckedButtonId() == R.id.layerBoth;
+        spec.image = CloudGroups.root().child("syncedGroups").child(post.owner).child(post.room)
+                .child("images").child(post.id);
+        spec.open = () -> startActivity(CloudGroups.address(
+                new Intent(this, ScannedArticleActivity.class),
+                CloudGroups.root().child("syncedGroups").child(post.owner).child(post.room))
+                .putExtra(CloudGroups.ARTICLE, post.id));
+        ReaderSheet.show(this, spec);
     }
 
     private int scale() {

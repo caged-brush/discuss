@@ -11,6 +11,15 @@
         android:orientation="vertical"
         android:padding="@dimen/screen_padding">
 
+        <ImageView
+            android:id="@+id/scannedCover"
+            android:layout_width="match_parent"
+            android:layout_height="240dp"
+            android:layout_marginBottom="12dp"
+            android:contentDescription="@string/cover_description"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/cloudStatus"
             style="@style/Widget.Discuss.Connection"

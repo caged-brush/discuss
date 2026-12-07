@@ -114,6 +114,12 @@
               "$other": { ".validate": false }
             }
           },
+          "images": {
+            "$article": {
+              ".write": "auth != null && root.child('groupDirectory').child(auth.uid).child($owner).child($group).exists() && root.child('syncedGroups').child($owner).child($group).child('articles').child($article).child('author').val() === auth.uid",
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 250000"
+            }
+          },
           "annotations": {
             "$article": {
               "$annotation": {

@@ -20,9 +20,9 @@
         <item name="android:textColorPrimary">@color/md_on_surface</item>
         <item name="android:textColorSecondary">@color/md_on_surface_variant</item>
 
-        <!-- Editorial typography: Libre Franklin for interface text, Libre Bodoni for headlines. -->
-        <item name="fontFamily">@font/libre_franklin</item>
-        <item name="android:fontFamily">@font/libre_franklin</item>
+        <!-- Typography: Tinos (a free Times New Roman look-alike) everywhere. -->
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="textAppearanceDisplaySmall">@style/TextAppearance.Discuss.DisplaySmall</item>
         <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Discuss.HeadlineLarge</item>
         <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Discuss.HeadlineMedium</item>
@@ -38,74 +38,74 @@
         <item name="textAppearanceLabelSmall">@style/TextAppearance.Discuss.LabelSmall</item>
     </style>
 
-    <!-- Material 3 type scale, re-cut with the app's two typefaces. -->
+    <!-- Material 3 type scale, re-cut in Tinos. -->
     <style name="TextAppearance.Discuss.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
-        <item name="fontFamily">@font/libre_bodoni</item>
-        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="TextAppearance.Discuss.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
-        <item name="fontFamily">@font/libre_bodoni</item>
-        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="TextAppearance.Discuss.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
-        <item name="fontFamily">@font/libre_bodoni</item>
-        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="TextAppearance.Discuss.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
-        <item name="fontFamily">@font/libre_bodoni</item>
-        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="TextAppearance.Discuss.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
-        <item name="fontFamily">@font/libre_franklin_medium</item>
-        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
-        <item name="fontFamily">@font/libre_franklin_medium</item>
-        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
-        <item name="fontFamily">@font/libre_franklin_medium</item>
-        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
-        <item name="fontFamily">@font/libre_franklin</item>
-        <item name="android:fontFamily">@font/libre_franklin</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
-        <item name="fontFamily">@font/libre_franklin</item>
-        <item name="android:fontFamily">@font/libre_franklin</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.BodySmall" parent="TextAppearance.Material3.BodySmall">
-        <item name="fontFamily">@font/libre_franklin</item>
-        <item name="android:fontFamily">@font/libre_franklin</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
-        <item name="fontFamily">@font/libre_franklin_medium</item>
-        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
-        <item name="fontFamily">@font/libre_franklin_medium</item>
-        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
-        <item name="fontFamily">@font/libre_franklin_medium</item>
-        <item name="android:fontFamily">@font/libre_franklin_medium</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
     </style>
 
     <style name="TextAppearance.Discuss.Heading" parent="TextAppearance.Discuss.HeadlineMedium">
@@ -113,8 +113,8 @@
     </style>
 
     <style name="TextAppearance.Discuss.ScreenTitle" parent="TextAppearance.Material3.TitleLarge">
-        <item name="fontFamily">@font/libre_bodoni</item>
-        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">24sp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
@@ -122,8 +122,8 @@
 
     <!-- Story headlines: high-contrast serif, set tight like a newspaper front page. -->
     <style name="TextAppearance.Discuss.Headline" parent="TextAppearance.Material3.TitleLarge">
-        <item name="fontFamily">@font/libre_bodoni</item>
-        <item name="android:fontFamily">@font/libre_bodoni</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">21sp</item>
         <item name="android:lineSpacingExtra">3sp</item>
@@ -137,8 +137,8 @@
 
     <!-- Small caps-style kicker above a headline: publisher, section or byline. -->
     <style name="TextAppearance.Discuss.Kicker" parent="TextAppearance.Material3.LabelMedium">
-        <item name="fontFamily">@font/libre_franklin_bold</item>
-        <item name="android:fontFamily">@font/libre_franklin_bold</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:letterSpacing">0.08</item>
         <item name="android:textSize">11sp</item>
@@ -146,8 +146,8 @@
     </style>
 
     <style name="TextAppearance.Discuss.Byline" parent="TextAppearance.Material3.BodySmall">
-        <item name="fontFamily">@font/libre_franklin</item>
-        <item name="android:fontFamily">@font/libre_franklin</item>
+        <item name="fontFamily">@font/tinos</item>
+        <item name="android:fontFamily">@font/tinos</item>
         <item name="android:textSize">13sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>

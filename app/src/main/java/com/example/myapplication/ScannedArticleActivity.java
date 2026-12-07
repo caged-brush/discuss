@@ -54,6 +54,16 @@ public class ScannedArticleActivity extends CloudActivity {
         showConnection(findViewById(R.id.cloudStatus));
         configureSelection();
 
+        // The cover picture lives in its own node so story lists stay light.
+        room.child("images").child(articleId).get().addOnCompleteListener(task -> {
+            if (isFinishing() || isDestroyed() || !task.isSuccessful() || task.getResult() == null) return;
+            android.graphics.Bitmap cover = Covers.decode(task.getResult().getValue(String.class));
+            if (cover == null) return;
+            android.widget.ImageView view = findViewById(R.id.scannedCover);
+            view.setImageBitmap(cover);
+            view.setVisibility(View.VISIBLE);
+        });
+
         watch(room.child("articles").child(articleId), snapshot -> {
             TextView heading = findViewById(R.id.scannedHeading);
             String title = snapshot.child("title").getValue(String.class);

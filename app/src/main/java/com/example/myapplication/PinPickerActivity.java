@@ -44,7 +44,7 @@ public class PinPickerActivity extends SignedInActivity {
         confirm = findViewById(R.id.pinConfirm);
         map = findViewById(R.id.pinMap);
         map.setTileSource(TileSourceFactory.MAPNIK);
-        if (Realm.beneath(this)) map.getOverlayManager().getTilesOverlay().setColorFilter(Realm.mapTint());
+        if (Realm.beneath(this)) map.getOverlayManager().getTilesOverlay().setColorFilter(Realm.mapTint(0.5f));
         map.setMultiTouchControls(true);
         map.setMinZoomLevel(2.0);
         map.getController().setZoom(3.0);

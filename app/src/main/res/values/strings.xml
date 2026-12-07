@@ -404,4 +404,13 @@
     <string name="lore_here">%1$d legends from the archive here · tap to read</string>
     <string name="lore_here_one">1 legend from the archive here · tap to read</string>
     <string name="lore_here_title">Legends here</string>
+    <string name="cover_button">Add a cover picture</string>
+    <string name="cover_description">Cover picture for this story</string>
+    <string name="cover_remove">Remove</string>
+    <string name="cover_failed">That picture could not be used. Try another one.</string>
+    <string name="reader_other_side">THE OTHER SIDE</string>
+    <string name="reader_real_heading">What the real news says about %1$s</string>
+    <string name="reader_cross">Cross over: real news from %1$s</string>
+    <string name="reader_none">No real news found for %1$s right now.</string>
+    <string name="reader_open">Open full story</string>
 </resources>

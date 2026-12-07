@@ -69,6 +69,19 @@ public class ScanArticleActivity extends CloudActivity {
             new ActivityResultContracts.GetContent(), uri -> {
                 if (uri != null) recognize(uri, false);
             });
+    /** The cover picture, already shrunk and encoded; null when the author added none. */
+    private String cover;
+    private final ActivityResultLauncher<String> coverPicker = registerForActivityResult(
+            new ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null) return;
+                String encoded = Covers.encode(this, uri);
+                if (encoded == null) {
+                    status.setText(R.string.cover_failed);
+                    return;
+                }
+                cover = encoded;
+                showCover();
+            });
     private final ActivityResultLauncher<Intent> groupPicker = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
@@ -130,6 +143,19 @@ public class ScanArticleActivity extends CloudActivity {
                 status.setText(R.string.scan_photo_failed);
             }
         });
+        findViewById(R.id.scanCover).setOnClickListener(view -> {
+            try {
+                coverPicker.launch("image/*");
+            } catch (ActivityNotFoundException exception) {
+                status.setText(R.string.cover_failed);
+            }
+        });
+        findViewById(R.id.scanCoverRemove).setOnClickListener(view -> {
+            cover = null;
+            showCover();
+        });
+        if (state != null) cover = state.getString("cover");
+        showCover();
         findViewById(R.id.scanShare).setOnClickListener(view -> {
             if (!validDraft()) return;
             DatabaseReference room = CloudGroups.room(getIntent());
@@ -146,10 +172,18 @@ public class ScanArticleActivity extends CloudActivity {
                             pinLat = null;
                             pinLon = null;
                             pinLabel = "";
+                            cover = null;
+                            showCover();
                             showPin();
                             status.setText(R.string.scan_help);
                             saveDraft();
                         }).show());
+    }
+
+    private void showCover() {
+        android.graphics.Bitmap bitmap = Covers.decode(cover);
+        findViewById(R.id.scanCoverBox).setVisibility(bitmap == null ? View.GONE : View.VISIBLE);
+        ((android.widget.ImageView) findViewById(R.id.scanCoverPreview)).setImageBitmap(bitmap);
     }
 
     private void takePhoto() {
@@ -310,6 +344,7 @@ public class ScanArticleActivity extends CloudActivity {
     private void publish(DatabaseReference room, Map<String, Object> value) {
         DatabaseReference article = room.child("articles").push();
         article.setValue(value, this::writeResult);
+        if (cover != null) room.child("images").child(article.getKey()).setValue(cover, this::writeResult);
         startActivity(CloudGroups.address(new Intent(this, ScannedArticleActivity.class), room)
                 .putExtra(CloudGroups.ARTICLE, article.getKey()));
         finish();
@@ -337,6 +372,7 @@ public class ScanArticleActivity extends CloudActivity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         if (cameraPhoto != null) state.putString("cameraPhoto", cameraPhoto.toString());
+        if (cover != null) state.putString("cover", cover);
         super.onSaveInstanceState(state);
     }
 
