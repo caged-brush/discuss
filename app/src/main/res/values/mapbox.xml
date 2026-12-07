@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Paste a Mapbox public token (starts with pk.) here. Public tokens are meant to ship inside apps.
-         While this is empty the app falls back to OpenStreetMap. -->
-    <string name="mapbox_access_token" translatable="false"></string>
-</resources>
