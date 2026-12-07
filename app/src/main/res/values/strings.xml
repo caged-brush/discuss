@@ -75,7 +75,7 @@
     <string name="news_feedback">Recommendation feedback</string>
     <string name="article_browser_hint">Unable to load the publisher’s page here.</string>
     <string name="article_open_in_browser">Open in browser</string>
-    <string name="app_name">Hearsay</string>
+    <string name="app_name">Unweave</string>
     <string name="action_login">Login</string>
     <string name="action_sign_up">Sign Up</string>
     <string name="action_create_account">Create Account</string>
