@@ -40,7 +40,7 @@ final class StoryUi {
                 .show();
     }
 
-    static void journal(Context context, String uid, Runnable replayDone) {
+    static void journal(Context context, String uid, Place place, Runnable replayDone) {
         BottomSheetDialog dialog = new BottomSheetDialog(context);
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -55,6 +55,10 @@ final class StoryUi {
         count.setText(context.getString(R.string.story_count, found.size(), Story.Fragment.values().length));
         count.setTextAppearance(R.style.TextAppearance_Discuss_Kicker);
         box.addView(count);
+        expedition(context, box, uid, place, pad, () -> {
+            dialog.dismiss();
+            journal(context, uid, place, replayDone);
+        });
         for (Story.Fragment fragment : Story.Fragment.values()) {
             TextView line = new TextView(context);
             line.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
@@ -102,6 +106,122 @@ final class StoryUi {
         scroll.addView(box);
         dialog.setContentView(scroll);
         dialog.show();
+    }
+
+    private static String gained(Context context, Expedition.Found found) {
+        return found.gained < found.base
+                ? context.getString(R.string.exp_gained, found.gained, found.base)
+                : context.getString(R.string.exp_gained_plain, found.gained);
+    }
+
+    private static TextView text(Context context, String value, int top, boolean kicker) {
+        TextView view = new TextView(context);
+        view.setText(value);
+        view.setTextAppearance(kicker ? R.style.TextAppearance_Discuss_Kicker : R.style.TextAppearance_Discuss_Supporting);
+        view.setPadding(0, top, 0, 0);
+        return view;
+    }
+
+    private static MaterialButton button(Context context, String label, boolean enabled, Runnable click) {
+        MaterialButton button = new MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        button.setText(label);
+        button.setEnabled(enabled);
+        button.setOnClickListener(v -> click.run());
+        return button;
+    }
+
+    /** Energy, the Weight, travel, search, sharing and the clues gathered so far. */
+    private static void expedition(Context context, LinearLayout box, String uid, Place place, int pad, Runnable refresh) {
+        int energy = Expedition.energy(context, uid);
+        int truth = Expedition.truth(context, uid);
+        int weight = Expedition.weight(context, uid);
+        box.addView(text(context, context.getString(R.string.exp_energy, energy, Expedition.MAX_ENERGY,
+                energy >= Expedition.MAX_ENERGY ? context.getString(R.string.exp_full)
+                        : context.getString(R.string.exp_full_in, Expedition.hoursToFull(context, uid))), pad / 2, false));
+        com.google.android.material.progressindicator.LinearProgressIndicator bar =
+                new com.google.android.material.progressindicator.LinearProgressIndicator(context);
+        bar.setMax(Expedition.MAX_ENERGY);
+        bar.setProgress(energy);
+        box.addView(bar);
+        box.addView(text(context, context.getString(R.string.exp_truth, Math.min(truth, Expedition.TRUTH_GOAL),
+                Expedition.TRUTH_GOAL, weight), pad / 4, false));
+        box.addView(text(context, context.getString(R.string.exp_weight_note), pad / 8, false));
+
+        String label = place == null ? null : place.fullLabel();
+        String here = Expedition.lastPlace(context, uid);
+        boolean canTravel = label != null && !label.isEmpty() && energy >= Expedition.TRAVEL_COST && !label.equals(here);
+        MaterialButton travel = button(context, label == null || label.isEmpty()
+                ? context.getString(R.string.exp_pick_place)
+                : context.getString(R.string.exp_travel, label, Expedition.TRAVEL_COST), canTravel, () -> {
+                    if (Expedition.travel(context, uid, label)) refresh.run();
+                });
+        box.addView(travel);
+        if (here != null) box.addView(text(context, context.getString(R.string.exp_here, here), 0, true));
+        box.addView(button(context, context.getString(R.string.exp_search), Expedition.canSearch(context, uid), () -> {
+            Expedition.Found found = Expedition.search(context, uid, new java.util.Random());
+            if (found == null) return;
+            String body = found.clue.text + "\n\n" + gained(context, found);
+            new MaterialAlertDialogBuilder(context)
+                    .setTitle(context.getString(R.string.exp_found, found.clue.tier.letter, found.clue.title))
+                    .setMessage(body)
+                    .setOnDismissListener(d -> refresh.run())
+                    .setPositiveButton(R.string.action_done, null)
+                    .show();
+        }));
+
+        java.util.Set<String> owned = Expedition.owned(context, uid);
+        boolean canShare = !owned.isEmpty() && Expedition.canShareToday(context, uid);
+        box.addView(button(context, context.getString(canShare || owned.isEmpty() ? R.string.exp_share : R.string.exp_shared_today),
+                canShare, () -> shareClue(context, uid, owned, refresh)));
+        box.addView(button(context, context.getString(R.string.exp_redeem), true, () ->
+                IconSocial.ask(context, R.string.exp_redeem, 20, "", code -> {
+                    Expedition.Clue clue = Expedition.parse(code);
+                    if (clue == null) {
+                        new MaterialAlertDialogBuilder(context).setMessage(R.string.exp_bad_code)
+                                .setPositiveButton(R.string.action_done, null).show();
+                        return;
+                    }
+                    Expedition.Found found = Expedition.take(context, uid, clue);
+                    new MaterialAlertDialogBuilder(context)
+                            .setTitle(context.getString(R.string.exp_found, clue.tier.letter, clue.title))
+                            .setMessage(found.duplicate ? context.getString(R.string.exp_have_it)
+                                    : clue.text + "\n\n" + gained(context, found))
+                            .setOnDismissListener(d -> refresh.run())
+                            .setPositiveButton(R.string.action_done, null)
+                            .show();
+                })));
+
+        for (String id : new java.util.TreeSet<>(owned)) {
+            Expedition.Clue clue = Expedition.find(id);
+            if (clue == null) continue;
+            box.addView(text(context, "[" + clue.tier.letter + "] " + clue.title + "\n" + clue.text, pad / 2, false));
+        }
+    }
+
+    private static void shareClue(Context context, String uid, java.util.Set<String> owned, Runnable refresh) {
+        java.util.List<Expedition.Clue> list = new java.util.ArrayList<>();
+        for (String id : new java.util.TreeSet<>(owned)) {
+            Expedition.Clue clue = Expedition.find(id);
+            if (clue != null) list.add(clue);
+        }
+        String[] names = new String[list.size()];
+        for (int i = 0; i < names.length; i++) names[i] = "[" + list.get(i).tier.letter + "] " + list.get(i).title;
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.exp_share_title)
+                .setItems(names, (d, which) -> {
+                    Expedition.Clue clue = list.get(which);
+                    android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(android.content.Intent.EXTRA_TEXT, context.getString(R.string.exp_share_text,
+                            clue.tier.letter, clue.title, clue.text, Expedition.code(clue)));
+                    android.content.Intent chooser = android.content.Intent.createChooser(send, null);
+                    if (!(context instanceof android.app.Activity)) chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(chooser);
+                    Expedition.markShared(context, uid);
+                    refresh.run();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
     }
 
     private static void chooseEnding(Context context, String uid) {

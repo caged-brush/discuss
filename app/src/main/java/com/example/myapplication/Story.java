@@ -37,6 +37,7 @@ final class Story {
             "2047.\n\nEvery screen on Earth is showing the same headline:\n\n“NO ONE LEFT TO READ THIS.”\n\nFirst the outbreak. Then the missiles. Then the ash, and a winter that has not ended. The last working newsroom is a ruin called Hearsay.",
             "In its archive lies a clipping nobody can explain.\n\n3 March 1986. A telegram reaches eleven newspapers on four continents:\n\n“THE QUIET ONE WAKES IN 2047. ASK THE LONG-DEAD.”\n\nNo sender. No trace of the wire it travelled on. It is still the oldest unsolved mystery in the archive.",
             "A woman in a cracked lab coat finds you in the snow.\n\n“Dr. Okoye,” she says. “No time. This compass moves you between worldlines. I gave one to you and to six others, all as lost as you are.”\n\nShe presses a brass disc into your palm. When you look up, she is gone.",
+            "The Delphi Institute spent decades on a puzzle in the archive. Every researcher who came close to an answer met a run of absurd bad luck: lost files, stalled trains, a lamp that fell at the wrong second.\n\nThe Institute's scholars gave the pushback a name, borrowed from the Greek goddess of necessity: Ananke's Weight. The nearer you come to the truth, the harder the dice are loaded against you.",
             "The compass shows four fragments of the Keystone message, the words that must reach the past before the telegram is sent.\n\nThey hide in real headlines, in old news, in the worlds Beneath, and in what other travellers leave on the map.\n\nOpen the journal 📓 to see what you have found."
     };
 
@@ -62,8 +63,10 @@ final class Story {
         return found(context, uid).contains(fragment.name());
     }
 
+    /** The Keystone can be sent once every fragment is found and enough truth is gathered. */
     static boolean complete(Context context, String uid) {
-        return found(context, uid).size() >= Fragment.values().length;
+        return found(context, uid).size() >= Fragment.values().length
+                && Expedition.truth(context, uid) >= Expedition.TRUTH_GOAL;
     }
 
     /** Records a fragment. Returns true the first time, so the caller can announce it. */

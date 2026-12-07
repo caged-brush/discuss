@@ -494,7 +494,7 @@ public class NewsMapActivity extends SignedInActivity {
         });
         findViewById(R.id.mapEditRoutes).setAlpha(0.6f);
         findViewById(R.id.mapHistory).setOnClickListener(view -> showHistory());
-        findViewById(R.id.mapStory).setOnClickListener(view -> StoryUi.journal(this, currentUid, null));
+        findViewById(R.id.mapStory).setOnClickListener(view -> StoryUi.journal(this, currentUid, place, null));
         if (!Story.prologueSeen(this, currentUid)) StoryUi.prologue(this, currentUid, 0, null);
         reportedIcons = IconSocial.hidden(this, currentUid);
         loadCircles();

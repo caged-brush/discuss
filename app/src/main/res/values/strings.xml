@@ -510,4 +510,23 @@
     <string name="ending_a">The Keystone floods eleven newspapers on 3 March 1986 and the wire services after them. The world panics, argues, and then, for the first time, listens. The telegram is never sent. Nobody remembers why they stopped the experiments. In the new 2047, snow falls on a city that is still alive, and a stranger with a compass quietly closes the door behind you.</string>
     <string name="ending_b">You send it to a single night-shift editor in 1986, who reads it twice and then burns it, afraid. But she keeps one line. Forty years later it is why she builds a shelter, a school, a library. The 2047 you left behind is still cold, yet in a basement in a quiet town the lights are on and someone is reading the news.</string>
     <string name="story_open">Journal</string>
+    <string name="exp_energy">\u26A1 Energy %1$d/%2$d \u00B7 %3$s</string>
+    <string name="exp_full">full</string>
+    <string name="exp_full_in">full in %1$d h</string>
+    <string name="exp_truth">Truth %1$d/%2$d \u00B7 Ananke\u2019s Weight %3$d</string>
+    <string name="exp_weight_note">The closer you get to the truth, the harder the Weight pushes back: clues yield less and the rare ones grow scarcer.</string>
+    <string name="exp_pick_place">Tap a place on the map first</string>
+    <string name="exp_travel">Travel to %1$s (\u2212%2$d \u26A1)</string>
+    <string name="exp_here">You are in %1$s</string>
+    <string name="exp_search">Search this place</string>
+    <string name="exp_found">Clue %1$s \u00B7 %2$s</string>
+    <string name="exp_gained_plain">Truth +%1$d</string>
+    <string name="exp_gained">Truth +%1$d (the Weight pushed back: worth %2$d at the start)</string>
+    <string name="exp_share">Share a clue with a friend (once a day)</string>
+    <string name="exp_shared_today">You shared a clue today</string>
+    <string name="exp_share_title">Which clue to share?</string>
+    <string name="exp_share_text">A clue from The Last Timeline [%1$s \u00B7 %2$s]\n%3$s\n\nRedeem it in the Journal with this code: %4$s</string>
+    <string name="exp_redeem">Redeem a shared clue</string>
+    <string name="exp_bad_code">That is not a clue code.</string>
+    <string name="exp_have_it">You already hold this clue.</string>
 </resources>
