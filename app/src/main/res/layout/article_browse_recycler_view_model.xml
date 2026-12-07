@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.Discuss.Panel"
     android:layout_width="match_parent"
@@ -43,6 +44,17 @@
             android:maxLines="3"
             android:textAppearance="@style/TextAppearance.Discuss.Summary"
             tools:text="An example article summary." />
+
+        <TextView
+            android:id="@+id/newsWhispers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:textAppearance="@style/TextAppearance.Discuss.Kicker"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_whisper" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

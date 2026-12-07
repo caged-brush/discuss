@@ -42,6 +42,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".WhisperThreadActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ScannedArticleActivity"
             android:exported="false" />
         <provider

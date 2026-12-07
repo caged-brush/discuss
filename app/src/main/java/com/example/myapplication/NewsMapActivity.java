@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.recyclerview.widget.RecyclerView;
@@ -19,7 +21,6 @@ import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
-import org.osmdroid.views.overlay.TilesOverlay;
 
 import java.io.File;
 import java.io.IOException;
@@ -49,6 +50,7 @@ public class NewsMapActivity extends SignedInActivity {
     private TextView status;
     private View progress;
     private ArticleBrowseRecyclerAdapter adapter;
+    private BottomSheetBehavior<View> sheet;
     private Place place;
     /** Bumped on every request so a slow answer for an earlier tap cannot overwrite a newer one. */
     private int generation;
@@ -68,6 +70,13 @@ public class NewsMapActivity extends SignedInActivity {
         Configuration.getInstance().setOsmdroidBasePath(cache);
         Configuration.getInstance().setOsmdroidTileCache(new File(cache, "tiles"));
         ScreenLayout.showTab(this, R.layout.activity_news_map, R.id.navMap);
+        // The map needs every pixel: the tab is already named by the navigation bar.
+        findViewById(R.id.screenToolbar).setVisibility(View.GONE);
+        sheet = BottomSheetBehavior.from(findViewById(R.id.mapSheet));
+        sheet.setState(BottomSheetBehavior.STATE_COLLAPSED);
+        findViewById(R.id.mapHeader).setOnClickListener(view -> sheet.setState(
+                sheet.getState() == BottomSheetBehavior.STATE_COLLAPSED
+                        ? BottomSheetBehavior.STATE_HALF_EXPANDED : BottomSheetBehavior.STATE_COLLAPSED));
 
         placeLabel = findViewById(R.id.mapPlace);
         status = findViewById(R.id.mapStatus);
@@ -102,11 +111,14 @@ public class NewsMapActivity extends SignedInActivity {
             return false;
         });
 
-        if (Realm.beneath(this)) map.getOverlayManager().getTilesOverlay().setColorFilter(TilesOverlay.INVERT_COLORS);
+        if (Realm.beneath(this)) map.getOverlayManager().getTilesOverlay().setColorFilter(Realm.mapTint());
         layerGroup = findViewById(R.id.mapLayers);
         layerGroup.check(R.id.layerBoth);
         layerGroup.addOnButtonCheckedListener((group, id, checked) -> {
-            if (checked) showPins();
+            if (checked) {
+                showPins();
+                showLoreHere();
+            }
         });
         scaleGroup.check(R.id.scaleCountry);
         kindGroup.check(R.id.kindNews);
@@ -120,7 +132,37 @@ public class NewsMapActivity extends SignedInActivity {
         kindGroup.addOnButtonCheckedListener(again);
         findViewById(R.id.mapLocate).setOnClickListener(view -> useMyLocation());
         status.setText(R.string.map_hint);
-        if (LocationHelper.hasPermission(this)) useMyLocation();
+        if (savedInstanceState != null) {
+            Bundle state = savedInstanceState;
+            // Rotating recreates the screen: put the camera, filters and chosen place back.
+            map.getController().setZoom(state.getDouble("zoom", 3.0));
+            map.getController().setCenter(new GeoPoint(state.getDouble("lat", 30.0), state.getDouble("lon", 0.0)));
+            layerGroup.check(state.getInt("layer", R.id.layerBoth));
+            scaleGroup.check(state.getInt("scale", R.id.scaleCountry));
+            kindGroup.check(state.getInt("kind", R.id.kindNews));
+            if (state.containsKey("placeLat")) {
+                select(state.getDouble("placeLat"), state.getDouble("placeLon"), false);
+            }
+        } else if (LocationHelper.hasPermission(this)) {
+            useMyLocation();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (map == null) return;
+        GeoPoint center = (GeoPoint) map.getMapCenter();
+        out.putDouble("lat", center.getLatitude());
+        out.putDouble("lon", center.getLongitude());
+        out.putDouble("zoom", map.getZoomLevelDouble());
+        out.putInt("layer", layerGroup.getCheckedButtonId());
+        out.putInt("scale", scaleGroup.getCheckedButtonId());
+        out.putInt("kind", kindGroup.getCheckedButtonId());
+        if (place != null) {
+            out.putDouble("placeLat", place.lat);
+            out.putDouble("placeLon", place.lon);
+        }
     }
 
     /** Pins for the posts in the user's groups: real events and legends, filtered by the layer switch. */
@@ -153,7 +195,93 @@ public class NewsMapActivity extends SignedInActivity {
             pins.add(pin);
             map.getOverlays().add(pin);
         }
+        if (layer != R.id.layerReal) {
+            for (Lore lore : Lore.ALL) {
+                Marker pin = new Marker(map);
+                pin.setPosition(new GeoPoint(lore.lat, lore.lon));
+                pin.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                pin.setIcon(androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_pin_legend));
+                pin.setOnMarkerClickListener((marker, view) -> {
+                    showLore(lore);
+                    return true;
+                });
+                pins.add(pin);
+                map.getOverlays().add(pin);
+            }
+        }
         map.invalidate();
+    }
+
+    private void showLore(Lore lore) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(lore.title)
+                .setMessage(lore.tag.display(this) + "\n📍 " + lore.place + " · "
+                        + getString(R.string.lore_archive_label) + "\n\n" + lore.text)
+                .setPositiveButton(R.string.pin_close, null)
+                .setNeutralButton(getString(R.string.lore_real_news, lore.city()), (dialog, item) -> showRealNews(lore))
+                .show();
+    }
+
+    /** The other half of a legend: what the real news says about the same town, one tap from the tale. */
+    private void showRealNews(Lore lore) {
+        showMessage(getString(R.string.lore_real_loading, lore.city()));
+        IO.execute(() -> {
+            List<NewsItem> found = new ArrayList<>();
+            try {
+                Set<String> urls = new HashSet<>();
+                for (NewsItem item : NewsHub.shared().search("\"" + lore.city() + "\"", 20)) {
+                    if (ArticleView.isArticleUrl(item.url) && urls.add(item.url)) found.add(item);
+                    if (found.size() == 6) break;
+                }
+            } catch (IOException e) {
+                found.clear();
+            }
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (found.isEmpty()) {
+                    showMessage(getString(R.string.lore_real_none, lore.city()));
+                    return;
+                }
+                String[] titles = new String[found.size()];
+                for (int i = 0; i < titles.length; i++) titles[i] = found.get(i).title;
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle(getString(R.string.lore_real_title, lore.city()))
+                        .setItems(titles, (dialog, which) -> {
+                            NewsItem item = found.get(which);
+                            startActivity(ArticleView.intent(this, item.title, item.url, item.author, item.description));
+                        })
+                        .setNegativeButton(R.string.pin_close, null)
+                        .show();
+            });
+        });
+    }
+
+    /** Under the real headlines, point at the archive's legends that belong to the same place. */
+    private void showLoreHere() {
+        TextView link = findViewById(R.id.mapLoreLink);
+        List<Lore> here = new ArrayList<>();
+        if (place != null && layerGroup.getCheckedButtonId() != R.id.layerReal) {
+            for (Lore lore : Lore.ALL) if (lore.near(place, scale())) here.add(lore);
+        }
+        if (here.isEmpty()) {
+            link.setVisibility(View.GONE);
+            return;
+        }
+        link.setText(here.size() == 1 ? getString(R.string.lore_here_one) : getString(R.string.lore_here, here.size()));
+        link.setVisibility(View.VISIBLE);
+        link.setOnClickListener(view -> {
+            if (here.size() == 1) {
+                showLore(here.get(0));
+                return;
+            }
+            String[] titles = new String[here.size()];
+            for (int i = 0; i < titles.length; i++) titles[i] = here.get(i).title;
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.lore_here_title)
+                    .setItems(titles, (dialog, which) -> showLore(here.get(which)))
+                    .setNegativeButton(R.string.pin_close, null)
+                    .show();
+        });
     }
 
     private void showPost(BeneathLoader.Post post, boolean legend) {
@@ -242,6 +370,7 @@ public class NewsMapActivity extends SignedInActivity {
         String query = "\"" + name.replace("\"", "") + "\"" + (events ? " AND events" : "");
         progress.setVisibility(View.VISIBLE);
         status.setText(R.string.map_loading);
+        showLoreHere();
         IO.execute(() -> {
             List<Article> articles = new ArrayList<>();
             boolean failed = false;
@@ -262,7 +391,7 @@ public class NewsMapActivity extends SignedInActivity {
                 adapter.submitList(articles);
                 if (error) status.setText(R.string.map_news_failed);
                 else if (articles.isEmpty()) status.setText(R.string.map_no_news);
-                status.setVisibility(error || articles.isEmpty() ? View.VISIBLE : View.GONE);
+                else status.setText(getString(R.string.map_stories_summary, articles.size()));
             });
         });
     }

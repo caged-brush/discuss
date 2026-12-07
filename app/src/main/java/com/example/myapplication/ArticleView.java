@@ -165,11 +165,15 @@ public class ArticleView extends SignedInActivity {
             wakeActions();
             chooseGroup(articleTitle, url);
         });
+        findViewById(R.id.whisperAction).setOnClickListener(view -> {
+            wakeActions();
+            startActivity(WhisperThreadActivity.intent(this, url, articleTitle));
+        });
         findViewById(R.id.openInBrowserAction).setOnClickListener(view -> {
             wakeActions();
             openInBrowser(Uri.parse(url));
         });
-        for (int id : new int[]{R.id.shareToGroup, R.id.shareArticle, R.id.saveToLib, R.id.openInBrowserAction}) {
+        for (int id : new int[]{R.id.shareToGroup, R.id.whisperAction, R.id.shareArticle, R.id.saveToLib, R.id.openInBrowserAction}) {
             View action = findViewById(id);
             TooltipCompat.setTooltipText(action, action.getContentDescription());
         }

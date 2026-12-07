@@ -143,6 +143,14 @@
             app:icon="@drawable/ic_nav_groups" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/whisperAction"
+            style="@style/Widget.Discuss.ReadingAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/whisper_action"
+            app:icon="@drawable/ic_whisper" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/shareArticle"
             style="@style/Widget.Discuss.ReadingAction"
             android:layout_width="wrap_content"

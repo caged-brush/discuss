@@ -134,6 +134,7 @@ public class ArticleBrowse extends SignedInActivity {
             list.removeAllViews();
             if (posts == null) {
                 status.setText(R.string.beneath_failed);
+                appendWhispers(list, status);
                 return;
             }
             status.setVisibility(posts.isEmpty() ? View.VISIBLE : View.GONE);
@@ -153,7 +154,53 @@ public class ArticleBrowse extends SignedInActivity {
                         .putExtra(CloudGroups.ARTICLE, post.id)));
                 list.addView(card);
             }
+            appendWhispers(list, status);
         });
+    }
+
+    /** Whispers written beneath real headlines, newest first, each leading back to its story. */
+    private void appendWhispers(LinearLayout list, TextView status) {
+        Whispers.root().orderByChild("createdAt").limitToLast(30).get().addOnCompleteListener(task -> {
+            if (isFinishing() || !Realm.beneath(this) || !task.isSuccessful() || task.getResult() == null) return;
+            List<com.google.firebase.database.DataSnapshot> items = new ArrayList<>();
+            for (com.google.firebase.database.DataSnapshot item : task.getResult().getChildren()) items.add(0, item);
+            if (items.isEmpty()) return;
+            com.google.firebase.database.FirebaseDatabase.getInstance().getReference("whisperVotes").get()
+                    .addOnCompleteListener(votes -> {
+                        if (isFinishing() || !Realm.beneath(this)) return;
+                        status.setVisibility(View.GONE);
+                        TextView heading = new TextView(this);
+                        heading.setText(R.string.whisper_section);
+                        heading.setTextAppearance(R.style.TextAppearance_Discuss_SectionLabel);
+                        heading.setPadding(0, 16, 0, 12);
+                        list.addView(heading);
+                        for (com.google.firebase.database.DataSnapshot item : items) {
+                            list.addView(whisperCard(list, item, votes.isSuccessful() ? votes.getResult() : null));
+                        }
+                    });
+        });
+    }
+
+    private View whisperCard(LinearLayout list, com.google.firebase.database.DataSnapshot item,
+                             com.google.firebase.database.DataSnapshot votes) {
+        View card = getLayoutInflater().inflate(R.layout.item_beneath_post, list, false);
+        boolean troll = Whispers.TROLL.equals(item.child("kind").getValue(String.class));
+        String headline = item.child("headline").getValue(String.class);
+        String url = item.child("url").getValue(String.class);
+        int believe = 0, doubt = 0;
+        if (votes != null) {
+            for (com.google.firebase.database.DataSnapshot vote : votes.child(item.getKey()).getChildren()) {
+                if ("believe".equals(vote.getValue(String.class))) believe++;
+                else if ("doubt".equals(vote.getValue(String.class))) doubt++;
+            }
+        }
+        ((TextView) card.findViewById(R.id.beneathTag)).setText(getString(R.string.whisper_feed_kicker,
+                getString(troll ? R.string.whisper_kind_troll : R.string.whisper_kind_earnest)));
+        ((TextView) card.findViewById(R.id.beneathTitle)).setText(headline);
+        ((TextView) card.findViewById(R.id.beneathExcerpt)).setText(item.child("text").getValue(String.class));
+        ((TextView) card.findViewById(R.id.beneathMeta)).setText(getString(R.string.whisper_feed_meta, believe, doubt));
+        card.setOnClickListener(view -> startActivity(WhisperThreadActivity.intent(this, url, headline)));
+        return card;
     }
 
     @Override
@@ -171,6 +218,20 @@ public class ArticleBrowse extends SignedInActivity {
         // Keep "Updated 5 min ago" honest when the reader comes back to the tab.
         News_Fetcher.Feed feed = news.getFeed().getValue();
         if (feed != null) showFreshness(feed);
+        loadWhisperCounts();
+    }
+
+    /** Tells each news card how many whispers sit beneath it. */
+    private void loadWhisperCounts() {
+        Whispers.root().orderByChild("createdAt").limitToLast(300).get().addOnCompleteListener(task -> {
+            if (isFinishing() || !task.isSuccessful() || task.getResult() == null) return;
+            java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+            for (com.google.firebase.database.DataSnapshot item : task.getResult().getChildren()) {
+                String key = item.child("newsKey").getValue(String.class);
+                if (key != null) counts.merge(key, 1, Integer::sum);
+            }
+            adapter.setWhisperCounts(counts);
+        });
     }
 
     /** Topic chips sit on the page itself, so tuning the feed is one tap rather than a hidden dialog. */

@@ -12,7 +12,6 @@ import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
-import org.osmdroid.views.overlay.TilesOverlay;
 
 import java.io.File;
 import java.io.IOException;
@@ -45,7 +44,7 @@ public class PinPickerActivity extends SignedInActivity {
         confirm = findViewById(R.id.pinConfirm);
         map = findViewById(R.id.pinMap);
         map.setTileSource(TileSourceFactory.MAPNIK);
-        if (Realm.beneath(this)) map.getOverlayManager().getTilesOverlay().setColorFilter(TilesOverlay.INVERT_COLORS);
+        if (Realm.beneath(this)) map.getOverlayManager().getTilesOverlay().setColorFilter(Realm.mapTint());
         map.setMultiTouchControls(true);
         map.setMinZoomLevel(2.0);
         map.getController().setZoom(3.0);
