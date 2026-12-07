@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -10,15 +9,6 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="@dimen/screen_padding">
-
-        <ImageView
-            android:id="@+id/scannedCover"
-            android:layout_width="match_parent"
-            android:layout_height="240dp"
-            android:layout_marginBottom="12dp"
-            android:contentDescription="@string/cover_description"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
 
         <TextView
             android:id="@+id/cloudStatus"
@@ -44,108 +34,6 @@
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/scannedLikes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:textAppearance="@style/TextAppearance.Discuss.Byline" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/scannedFeedback"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:selectionRequired="false"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/scannedInterested"
-                    style="@style/Widget.Discuss.FeedbackButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/news_interested"
-                    app:icon="@drawable/ic_thumb_up" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/scannedNotInterested"
-                    style="@style/Widget.Discuss.FeedbackButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/news_not_interested"
-                    app:icon="@drawable/ic_thumb_down" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/scannedShare"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="@string/share_article"
-                app:icon="@drawable/ic_share" />
-        </LinearLayout>
-
-        <!-- Only for articles tagged "News around me": readers say whether they believe it. -->
-        <LinearLayout
-            android:id="@+id/scannedTruthSection"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/scannedTruthPrompt"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/truth_prompt"
-                android:textAppearance="@style/TextAppearance.Discuss.Byline" />
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/scannedTruth"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                app:selectionRequired="false"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/truthTrue"
-                    style="@style/Widget.Discuss.FeedbackButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/truth_true" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/truthUnsure"
-                    style="@style/Widget.Discuss.FeedbackButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/truth_unsure" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/truthFalse"
-                    style="@style/Widget.Discuss.FeedbackButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/truth_false" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            <TextView
-                android:id="@+id/scannedTruthSummary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
-        </LinearLayout>
-
-        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginVertical="8dp"
@@ -159,36 +47,6 @@
             android:textAppearance="?attr/textAppearanceBodyLarge"
             android:lineSpacingExtra="4dp"
             android:textIsSelectable="true" />
-
-        <!-- Beneath stories only: group members take turns adding to the tale. -->
-        <LinearLayout
-            android:id="@+id/continuationSection"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/continuations_title"
-                android:textAppearance="?attr/textAppearanceTitleLarge" />
-
-            <LinearLayout
-                android:id="@+id/continuationList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/continueStory"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/continue_story" />
-        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

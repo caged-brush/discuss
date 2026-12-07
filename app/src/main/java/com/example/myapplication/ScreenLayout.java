@@ -7,7 +7,7 @@ import android.view.ViewGroup;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.navigation.NavigationBarView;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 final class ScreenLayout {
     private ScreenLayout() {}
@@ -25,7 +25,7 @@ final class ScreenLayout {
 
     static void showTab(SignedInActivity activity, int layout, int selectedTab) {
         inflate(activity, layout);
-        NavigationBarView navigation = activity.findViewById(R.id.bottomNavigation);
+        BottomNavigationView navigation = activity.findViewById(R.id.bottomNavigation);
         MaterialToolbar toolbar = activity.findViewById(R.id.screenToolbar);
         toolbar.setTitle(navigation.getMenu().findItem(selectedTab).getTitle());
         toolbar.setVisibility(View.VISIBLE);
@@ -36,7 +36,6 @@ final class ScreenLayout {
             if (tab == selectedTab) return true;
             Class<?> destination;
             if (tab == R.id.navNews) destination = ArticleBrowse.class;
-            else if (tab == R.id.navMap) destination = NewsMapActivity.class;
             else if (tab == R.id.navGroups) destination = GroupListActivity.class;
             else if (tab == R.id.navContacts) destination = ContactActivity.class;
             else destination = ProfileActivity.class;

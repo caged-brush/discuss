@@ -10,6 +10,5 @@ public final class DiscussApplication extends Application {
         super.onCreate();
         FirebaseDatabase.getInstance().setPersistenceEnabled(true);
         NewsHub.init(this);
-        ThemeColors.install(this);
     }
 }

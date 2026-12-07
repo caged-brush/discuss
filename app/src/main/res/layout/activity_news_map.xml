@@ -1,317 +1,121 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
-    <org.osmdroid.views.MapView
-        android:id="@+id/mapView"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@string/map_description" />
+        android:layout_height="0dp"
+        android:layout_weight="4">
 
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:layout_margin="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/mapLayers"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_pill_surface"
-            android:elevation="3dp"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/layerReal"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/layer_real" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/layerLegends"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/layer_legends" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/layerBoth"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:visibility="gone"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/layer_both" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <org.osmdroid.views.MapView
+            android:id="@+id/mapView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/map_description" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/mapLocate"
-            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:contentDescription="@string/map_my_location"
-            app:icon="@drawable/ic_my_location" />
-    </LinearLayout>
-
-    <HorizontalScrollView
-        android:id="@+id/mapWorldScroll"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:layout_marginTop="58dp"
-        android:paddingHorizontal="8dp"
-        android:scrollbars="none">
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/mapWorlds"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
-    </HorizontalScrollView>
+            android:layout_gravity="top|end"
+            android:layout_margin="8dp"
+            android:text="@string/map_my_location" />
+    </FrameLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/mapWorldMenu"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-        android:layout_width="240dp"
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/mapScale"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="58dp"
-        android:elevation="3dp"
-        app:boxBackgroundColor="?attr/colorSurface"
-        app:boxCornerRadiusBottomEnd="22dp"
-        app:boxCornerRadiusBottomStart="22dp"
-        app:boxCornerRadiusTopEnd="22dp"
-        app:boxCornerRadiusTopStart="22dp"
-        app:startIconContentDescription="@string/world_all"
-        app:startIconDrawable="@drawable/ic_globe">
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:layout_marginTop="8dp"
+        app:selectionRequired="true"
+        app:singleSelection="true"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
 
-        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-            android:id="@+id/mapWorldMenuText"
-            android:layout_width="match_parent"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/scaleCountry"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:inputType="none"
-            android:textSize="14sp" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_weight="1"
+            android:text="@string/map_scale_country" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/scaleRegion"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/map_scale_region" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/scaleLocal"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/map_scale_local" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/mapKind"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:layout_marginTop="4dp"
+        app:selectionRequired="true"
+        app:singleSelection="true"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/kindNews"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/map_kind_news" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/kindEvents"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/map_kind_events" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
 
     <TextView
-        android:id="@+id/mapPlacing"
-        style="@style/Widget.Discuss.Connection"
-        android:layout_width="wrap_content"
+        android:id="@+id/mapPlace"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="124dp"
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:layout_marginTop="8dp"
+        android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/mapProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
         android:visibility="gone" />
 
-    <LinearLayout
-        android:id="@+id/mapTools"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_marginTop="172dp"
-        android:layout_marginEnd="8dp"
-        android:orientation="vertical">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/mapAddIcon"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:contentDescription="@string/place_title"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:minWidth="0dp"
-            android:padding="0dp"
-            android:text="➕"
-            android:textSize="22sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/mapEditRoutes"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:contentDescription="@string/route_edit"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:minWidth="0dp"
-            android:padding="0dp"
-            android:text="🧭"
-            android:textSize="22sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/mapHistory"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:contentDescription="@string/history_title"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:minWidth="0dp"
-            android:padding="0dp"
-            android:text="📜"
-            android:textSize="22sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/mapStory"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:contentDescription="@string/story_journal"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:minWidth="0dp"
-            android:padding="0dp"
-            android:text="📓"
-            android:textSize="22sp" />
-
-
-    </LinearLayout>
-
-    <!-- The panel under the map: pull it up for filters and stories, down to read the map. -->
-    <LinearLayout
-        android:id="@+id/mapSheet"
-        style="@style/Widget.Material3.BottomSheet"
+    <TextView
+        android:id="@+id/mapStatus"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="bottom"
-        android:orientation="vertical"
-        app:behavior_fitToContents="false"
-        app:behavior_halfExpandedRatio="0.5"
-        app:behavior_hideable="false"
-        app:behavior_peekHeight="100dp"
-        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:layout_marginVertical="4dp"
+        android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
 
-        <LinearLayout
-            android:id="@+id/mapHeader"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:paddingHorizontal="@dimen/screen_padding"
-            android:paddingBottom="8dp">
-
-            <com.google.android.material.bottomsheet.BottomSheetDragHandleView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:id="@+id/mapPlace"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/map_hint_title"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <TextView
-                android:id="@+id/mapStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/map_hint"
-                android:textAppearance="@style/TextAppearance.Discuss.Supporting" />
-
-            <TextView
-                android:id="@+id/mapLoreLink"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:minHeight="48dp"
-                android:gravity="center_vertical"
-                android:textAppearance="@style/TextAppearance.Discuss.Kicker"
-                android:visibility="gone" />
-
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/mapProgress"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:indeterminate="true"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/mapScale"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/screen_padding"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/scaleCountry"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/map_scale_country" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/scaleRegion"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/map_scale_region" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/scaleLocal"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/map_scale_local" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/mapKind"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/screen_padding"
-            android:layout_marginTop="4dp"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/kindNews"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/map_kind_news" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/kindEvents"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/map_kind_events" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/mapResults"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="8dp"
-            android:layout_weight="1"
-            android:nestedScrollingEnabled="true"
-            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-    </LinearLayout>
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/mapResults"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="5"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+</LinearLayout>

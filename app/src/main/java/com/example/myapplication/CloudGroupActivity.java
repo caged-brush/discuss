@@ -97,11 +97,6 @@ public class CloudGroupActivity extends CloudActivity {
         });
     }
 
-    @Override
-    protected void namesChanged() {
-        if (chatAdapter != null) renderChat();
-    }
-
     /** One row of the chat: a message, or a scanned article shared into the group. */
     private static final class Shown {
         final DataSnapshot snapshot;
@@ -127,12 +122,8 @@ public class CloudGroupActivity extends CloudActivity {
             DataSnapshot entry = item.snapshot;
             if (item.article) {
                 String location = entry.child("location").getValue(String.class);
-                ArticleTag tag = ArticleTag.find(entry.child("tag").getValue(String.class));
                 String cardTitle = entry.child("title").getValue(String.class);
-                String meta = (tag == null ? "" : tag.display(this))
-                        + (location == null || location.isEmpty() ? ""
-                        : (tag == null ? "" : " · ") + "📍 " + location);
-                if (!meta.isEmpty()) cardTitle += "\n" + meta;
+                if (location != null && !location.isEmpty()) cardTitle += "\n📍 " + location;
                 labels.add(getString(R.string.cloud_article_card, sender(entry),
                         cardTitle,
                         excerpt(entry.child("text").getValue(String.class))));
@@ -224,9 +215,11 @@ public class CloudGroupActivity extends CloudActivity {
                 return;
             }
             List<String> ids = new ArrayList<>(articleIds);
-            Dropdown.menu(view, new ArrayList<>(articleTitles), -1, position ->
-                    startActivity(CloudGroups.address(new Intent(this, ScannedArticleActivity.class), room)
-                            .putExtra(CloudGroups.ARTICLE, ids.get(position))));
+            new MaterialAlertDialogBuilder(this).setTitle(R.string.cloud_scanned_articles)
+                    .setItems(articleTitles.toArray(new String[0]), (dialog, position) ->
+                            startActivity(CloudGroups.address(new Intent(this, ScannedArticleActivity.class), room)
+                                    .putExtra(CloudGroups.ARTICLE, ids.get(position))))
+                    .setNegativeButton(R.string.action_cancel, null).show();
         });
     }
 }

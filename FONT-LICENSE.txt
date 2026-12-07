@@ -1,9 +1,0 @@
-Tinos font files in app/src/main/res/font are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). Tinos is metric-compatible with Times New Roman.
-
-Pirate Age map glyphs (res/drawable/pirate_*.xml) come from game-icons.net and are licensed under
-CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Icons made by lorc (galleon, anchor,
-treasure-map, compass), delapouite (pirate-flag) and skoll (open-treasure-chest). Available on
-https://game-icons.net. The vector paths were wrapped as Android vector drawables without other change.
-
-The hand-inked trail and X on treasure routes follow the idea of Rough.js (MIT, Preet Shihn),
-reimplemented in RouteOverlay.java; no Rough.js code is bundled.

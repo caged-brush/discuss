@@ -26,13 +26,8 @@ public class ContactActivity extends SignedInActivity {
         ScreenLayout.showTab(this, R.layout.activity_contact, R.id.navContacts);
         contactsView = findViewById(R.id.rvContacts);
         emptyView = findViewById(R.id.contactsEmpty);
-        findViewById(R.id.btnTopAddContact).setOnClickListener(view ->
-                Dropdown.menu(view, java.util.Arrays.asList(getString(R.string.add_by_username),
-                        getString(R.string.add_nearby)), -1, choice -> {
-                    if (choice == 0) showAddContactDialog();
-                    else startActivity(new Intent(this, NearbyActivity.class));
-                }));
-        findViewById(R.id.blockedUsers).setOnClickListener(this::showBlockedUsers);
+        findViewById(R.id.btnTopAddContact).setOnClickListener(view -> showAddContactDialog());
+        findViewById(R.id.blockedUsers).setOnClickListener(view -> showBlockedUsers());
     }
 
     @Override
@@ -99,22 +94,22 @@ public class ContactActivity extends SignedInActivity {
         });
     }
 
-    private void showBlockedUsers(View anchor) {
+    private void showBlockedUsers() {
         List<ContactAdapter.Contact> blocked = new ArrayList<>();
         try (Cursor cursor = db.getBlockedUsers(currentUid)) {
             while (cursor.moveToNext()) {
                 blocked.add(new ContactAdapter.Contact(cursor));
             }
         }
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.blocked_users))
+                .setPositiveButton(getString(R.string.action_done), null);
         if (blocked.isEmpty()) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.blocked_users))
-                    .setMessage(getString(R.string.empty_block_list))
-                    .setPositiveButton(getString(R.string.action_done), null).show();
-            return;
+            dialog.setMessage(getString(R.string.empty_block_list));
+        } else {
+            String[] usernames = blocked.stream().map(contact -> getString(R.string.username_handle, contact.username)).toArray(String[]::new);
+            dialog.setItems(usernames, (window, position) -> openProfile(blocked.get(position).uid));
         }
-        List<String> usernames = new ArrayList<>();
-        for (ContactAdapter.Contact contact : blocked) usernames.add(getString(R.string.username_handle, contact.username));
-        Dropdown.menu(anchor, usernames, -1, position -> openProfile(blocked.get(position).uid));
+        dialog.show();
     }
 }

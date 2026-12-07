@@ -48,8 +48,6 @@ public class ArticleView extends SignedInActivity {
         if (chromeShown) actions.animate().alpha(IDLE_ALPHA).setDuration(400).start();
     };
 
-    static final String EXTRA_UNLOCK = "unlock_place";
-
     static Intent intent(Context context, String title, String url, String author, String description) {
         return new Intent(context, ArticleView.class)
                 .putExtra("title", title)
@@ -76,11 +74,6 @@ public class ArticleView extends SignedInActivity {
             return;
         }
         ScreenLayout.showPage(this, R.layout.activity_article_view, getString(R.string.article_title));
-        // Reading what is real in a place wakes the sealed legends there.
-        if (savedInstanceState == null) {
-            Unlocks.add(this, currentUid, getIntent().getStringExtra(EXTRA_UNLOCK));
-            StoryUi.collect(this, Story.Fragment.SURFACE);
-        }
 
         String title = getIntent().getStringExtra("title");
         String articleTitle = title == null || title.trim().isEmpty() ? url : title.trim();
@@ -170,17 +163,13 @@ public class ArticleView extends SignedInActivity {
         });
         findViewById(R.id.shareToGroup).setOnClickListener(view -> {
             wakeActions();
-            chooseGroup(view, articleTitle, url);
-        });
-        findViewById(R.id.whisperAction).setOnClickListener(view -> {
-            wakeActions();
-            startActivity(WhisperThreadActivity.intent(this, url, articleTitle));
+            chooseGroup(articleTitle, url);
         });
         findViewById(R.id.openInBrowserAction).setOnClickListener(view -> {
             wakeActions();
             openInBrowser(Uri.parse(url));
         });
-        for (int id : new int[]{R.id.shareToGroup, R.id.whisperAction, R.id.shareArticle, R.id.saveToLib, R.id.openInBrowserAction}) {
+        for (int id : new int[]{R.id.shareToGroup, R.id.shareArticle, R.id.saveToLib, R.id.openInBrowserAction}) {
             View action = findViewById(id);
             TooltipCompat.setTooltipText(action, action.getContentDescription());
         }
@@ -283,7 +272,7 @@ public class ArticleView extends SignedInActivity {
         super.onDestroy();
     }
 
-    private void chooseGroup(View anchor, String title, String url) {
+    private void chooseGroup(String title, String url) {
         List<String> groupIds = new ArrayList<>();
         List<String> groupNames = new ArrayList<>();
         try (Cursor groups = db.getGroups(currentUid)) {
@@ -293,16 +282,18 @@ public class ArticleView extends SignedInActivity {
             }
         }
 
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.share_to_group)
+                .setNegativeButton(R.string.action_cancel, null);
         if (groupIds.isEmpty()) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.share_to_group)
-                    .setMessage(R.string.share_no_groups)
-                    .setNegativeButton(R.string.action_cancel, null)
+            dialog.setMessage(R.string.share_no_groups)
                     .setPositiveButton(R.string.new_group, (prompt, choice) ->
-                            startActivity(new Intent(this, CreateGroupChat.class))).show();
-            return;
+                            startActivity(new Intent(this, CreateGroupChat.class)));
+        } else {
+            dialog.setItems(groupNames.toArray(new String[0]), (prompt, choice) ->
+                    shareWithGroup(groupIds.get(choice), title, url));
         }
-        Dropdown.menu(anchor, groupNames, -1, choice -> shareWithGroup(groupIds.get(choice), title, url));
+        dialog.show();
     }
 
     private void shareWithGroup(String groupId, String title, String url) {

@@ -40,21 +40,6 @@ final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBro
         });
     }
 
-    private String unlockPlace;
-
-    /** Stories opened from the map record this place, which wakes sealed legends there. */
-    void setUnlockPlace(String place) {
-        unlockPlace = place;
-    }
-
-    private java.util.Map<String, Integer> whisperCounts = new java.util.HashMap<>();
-
-    /** How many whispers sit beneath each news story, keyed by {@link Whispers#key}. */
-    void setWhisperCounts(java.util.Map<String, Integer> counts) {
-        whisperCounts = counts;
-        notifyDataSetChanged();
-    }
-
     @NonNull
     @Override
     public ArticleHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -74,16 +59,8 @@ final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBro
         holder.description.setText(description);
         holder.description.setVisibility(description == null || description.trim().isEmpty()
                 ? View.GONE : View.VISIBLE);
-        Integer whispers = article.getUrl() == null ? null : whisperCounts.get(Whispers.key(article.getUrl()));
-        if (whispers == null || whispers == 0) {
-            holder.whispers.setVisibility(View.GONE);
-        } else {
-            holder.whispers.setText(holder.itemView.getContext().getString(R.string.whisper_count, whispers));
-            holder.whispers.setVisibility(View.VISIBLE);
-        }
         holder.itemView.setOnClickListener(view -> view.getContext().startActivity(ArticleView.intent(
-                view.getContext(), title, article.getUrl(), article.getAuthor(), description)
-                .putExtra(ArticleView.EXTRA_UNLOCK, unlockPlace)));
+                view.getContext(), title, article.getUrl(), article.getAuthor(), description)));
     }
 
     /** NewsAPI timestamps look like 2026-12-01T14:05:00Z; returns "3 hr. ago", or null if unreadable. */
@@ -107,11 +84,9 @@ final class ArticleBrowseRecyclerAdapter extends ListAdapter<Article, ArticleBro
         final TextView source;
         final TextView title;
         final TextView description;
-        final TextView whispers;
 
         ArticleHolder(View view) {
             super(view);
-            whispers = view.findViewById(R.id.newsWhispers);
             source = view.findViewById(R.id.newsSource);
             title = view.findViewById(R.id.article_browse_recycler_article_title);
             description = view.findViewById(R.id.article_browse_recycler_thumbnail_text);

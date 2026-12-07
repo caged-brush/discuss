@@ -32,20 +32,7 @@ abstract class SignedInActivity extends AppCompatActivity {
         currentUid = user.getUid();
         db = new DBHandler(this);
         db.ensureUser(currentUid, user.getDisplayName());
-        publishName();
         EdgeToEdge.enable(this);
-    }
-
-    /** Shares this user's username so group members see a name instead of an id. */
-    private void publishName() {
-        String name = null;
-        try (android.database.Cursor cursor = db.getUser(currentUid)) {
-            if (cursor.moveToFirst()) name = cursor.getString(cursor.getColumnIndexOrThrow("username"));
-        }
-        if (name == null || name.isEmpty()) return;
-        if (name.length() > 60) name = name.substring(0, 60);
-        com.google.firebase.database.FirebaseDatabase.getInstance().getReference("userNames")
-                .child(currentUid).setValue(name);
     }
 
     protected void showMessage(String message) {

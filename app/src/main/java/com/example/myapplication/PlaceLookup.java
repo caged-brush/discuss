@@ -16,7 +16,7 @@ import java.util.Locale;
  * lookup per shared article stay well under. Blocking: call from a background thread.
  */
 final class PlaceLookup {
-    private static final String USER_AGENT = "Hearsay/1.0 (Android course project; place lookup)";
+    private static final String USER_AGENT = "Discuss-Android/1.0";
     private static final int MAX_BYTES = 64 * 1024;
 
     private PlaceLookup() {}

@@ -22,12 +22,6 @@
             android:name=".VerifyEmailActivity"
             android:exported="false" />
         <activity
-            android:name=".PinPickerActivity"
-            android:exported="false" />
-        <activity
-            android:name=".NearbyActivity"
-            android:exported="false" />
-        <activity
             android:name=".NewsMapActivity"
             android:exported="false" />
         <activity
@@ -39,10 +33,6 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ScanArticleActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".WhisperThreadActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
@@ -84,9 +74,6 @@
             android:name=".ContactActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".SettingsActivity"
-            android:exported="false" />
         <activity
             android:name=".ProfileActivity"
             android:exported="false"

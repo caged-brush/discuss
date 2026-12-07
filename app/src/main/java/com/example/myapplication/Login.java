@@ -39,30 +39,10 @@ public class Login extends AppCompatActivity {
 
         loginButton.setOnClickListener(v -> loginUser());
 
-        findViewById(R.id.forgot_password).setOnClickListener(v -> resetPassword());
-
         TextView signupLink = findViewById(R.id.signup_text);
 
         signupLink.setOnClickListener(v -> {
             startActivity(new Intent(Login.this, Signup.class));
-        });
-    }
-
-    /** Sends Firebase's password-reset email. The message is the same whether or not the address has an account. */
-    private void resetPassword() {
-        String email = emailT.getText().toString().trim();
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            emailT.setError(getString(R.string.invalid_email));
-            emailT.requestFocus();
-            return;
-        }
-        auth.sendPasswordResetEmail(email).addOnCompleteListener(this, task -> {
-            if (task.isSuccessful() || task.getException() instanceof
-                    com.google.firebase.auth.FirebaseAuthInvalidUserException) {
-                Toast.makeText(this, getString(R.string.reset_sent, email), Toast.LENGTH_LONG).show();
-            } else {
-                Toast.makeText(this, R.string.reset_failed, Toast.LENGTH_LONG).show();
-            }
         });
     }
 

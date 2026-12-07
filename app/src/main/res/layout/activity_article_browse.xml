@@ -13,35 +13,8 @@
         app:elevation="0dp"
         app:liftOnScroll="false">
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/realmToggle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/screen_padding"
-            android:layout_marginTop="4dp"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/realmSurface"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/realm_surface" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/realmBeneath"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/realm_beneath" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-
         <!-- Scrolls away with the feed and snaps back on the first upward scroll. -->
         <LinearLayout
-            android:id="@+id/newsControls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -94,6 +67,13 @@
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/newsMapButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/map_open" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/newsSourceButton"
@@ -167,36 +147,6 @@
             android:paddingTop="8dp"
             android:paddingBottom="88dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-        <ScrollView
-            android:id="@+id/beneathScroll"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingHorizontal="@dimen/screen_padding"
-                android:paddingTop="8dp"
-                android:paddingBottom="88dp">
-
-                <TextView
-                    android:id="@+id/beneathStatus"
-                    style="@style/Widget.Discuss.Empty"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:accessibilityLiveRegion="polite" />
-
-                <LinearLayout
-                    android:id="@+id/beneathList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </LinearLayout>
-        </ScrollView>
 
         <TextView
             android:id="@+id/articleStatus"

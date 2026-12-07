@@ -50,12 +50,20 @@
                     android:textAppearance="@style/TextAppearance.Discuss.Supporting"
                     android:textColor="?attr/colorOnPrimaryContainer" />
 
-                <TextView
-                    android:id="@+id/likesCount"
-                    android:layout_width="match_parent"
+                <RatingBar
+                    android:id="@+id/ratingBarUser"
+                    style="?android:attr/ratingBarStyleSmall"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="@string/profile_likes_loading"
+                    android:isIndicator="true"
+                    android:numStars="5"
+                    android:stepSize="0.1" />
+
+                <TextView
+                    android:id="@+id/averageRating"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:textAppearance="@style/TextAppearance.Discuss.Supporting"
                     android:textColor="?attr/colorOnPrimaryContainer" />
             </LinearLayout>
@@ -64,6 +72,13 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/rateUser"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="@string/rate_user" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/blockUser"
@@ -86,15 +101,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:orientation="vertical" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/openSettings"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/settings_title"
-            android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/signOut"

@@ -6,7 +6,6 @@ import android.os.Bundle;
 import android.util.Log;
 import android.util.Patterns;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -92,14 +91,6 @@ public class Signup extends AppCompatActivity {
             return;
         }
         passwordField.setError(null);
-
-        CheckBox disclosure = findViewById(R.id.signup_disclosure);
-        if (!disclosure.isChecked()) {
-            disclosure.requestFocus();
-            Toast.makeText(this, R.string.disclosure_required, Toast.LENGTH_LONG).show();
-            return;
-        }
-        getSharedPreferences("disclosure", MODE_PRIVATE).edit().putBoolean("accepted", true).apply();
 
         signupButton.setEnabled(false);
         signupButton.setText(getString(R.string.signup_in_progress));

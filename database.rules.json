@@ -11,148 +11,6 @@
         }
       }
     },
-    "userNames": {
-      ".read": "auth != null",
-      "$uid": {
-        ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
-      }
-    },
-    "nearby": {
-      "$town": {
-        ".read": "auth != null",
-        "$uid": {
-          ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.hasChildren(['name', 'updatedAt'])",
-          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
-          "updatedAt": { ".validate": "newData.isNumber()" },
-          "$other": { ".validate": false }
-        }
-      }
-    },
-    "mapIcons": {
-      ".indexOn": ["createdAt"],
-      ".read": "auth != null",
-      "$icon": {
-        ".write": "auth != null && ((!data.exists() && newData.child('author').val() === auth.uid) || (data.exists() && data.child('author').val() === auth.uid))",
-        ".validate": "newData.hasChildren(['author', 'emoji', 'world', 'lat', 'lon', 'createdAt'])",
-        "size": { ".validate": "newData.isNumber() && newData.val() >= 0.5 && newData.val() <= 2.5" },
-        "title": { ".validate": "newData.isString() && newData.val().length <= 80" },
-        "story": { ".validate": "newData.isString() && newData.val().length <= 1500" },
-        "author": { ".validate": "newData.val() === auth.uid" },
-        "emoji": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
-        "world": { ".validate": "newData.isString() && newData.val().matches(/^(scp|juon|pirate|conspiracy|parallel|history)$/)" },
-        "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
-        "lon": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
-        "note": { ".validate": "newData.isString() && newData.val().length <= 140" },
-        "clue": { ".validate": "newData.isString() && newData.val().length <= 200" },
-        "circle": { ".validate": "newData.isString() && newData.val().length <= 120 && root.child('groupDirectory').child(auth.uid).child(newData.val()).exists()" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
-      }
-    },
-    "iconContinuations": {
-      "$icon": {
-        ".indexOn": ["createdAt"],
-        ".read": "auth != null",
-        "$part": {
-          ".write": "auth != null && ((!data.exists() && newData.child('author').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('author').val() === auth.uid || root.child('mapIcons').child($icon).child('author').val() === auth.uid)))",
-          ".validate": "newData.hasChildren(['author', 'text', 'createdAt']) && root.child('mapIcons').child($icon).exists()",
-          "author": { ".validate": "newData.val() === auth.uid" },
-          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500" },
-          "createdAt": { ".validate": "newData.isNumber()" },
-          "$other": { ".validate": false }
-        }
-      }
-    },
-    "iconLikes": {
-      "$icon": {
-        ".read": "auth != null",
-        "$voter": {
-          ".write": "auth != null && auth.uid === $voter && root.child('mapIcons').child($icon).child('author').val() !== auth.uid",
-          ".validate": "newData.val() === true"
-        }
-      }
-    },
-    "iconOpens": {
-      "$icon": {
-        ".read": "auth != null",
-        "$viewer": {
-          ".write": "auth != null && auth.uid === $viewer && root.child('mapIcons').child($icon).child('author').val() !== auth.uid",
-          ".validate": "newData.val() === true"
-        }
-      }
-    },
-    "iconReports": {
-      "$icon": {
-        "$reporter": {
-          ".write": "auth != null && auth.uid === $reporter",
-          ".validate": "newData.val() === true"
-        }
-      }
-    },
-    "mapRoutes": {
-      ".indexOn": ["createdAt"],
-      ".read": "auth != null",
-      "$route": {
-        ".write": "auth != null && ((!data.exists() && newData.child('author').val() === auth.uid) || (data.exists() && data.child('author').val() === auth.uid))",
-        ".validate": "newData.hasChildren(['author', 'from', 'to', 'createdAt'])",
-        "author": { ".validate": "newData.val() === auth.uid" },
-        "from": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "to": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "cx": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
-        "cy": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
-      }
-    },
-    "whispers": {
-      ".indexOn": ["newsKey", "createdAt"],
-      ".read": "auth != null",
-      "$whisper": {
-        ".write": "auth != null && ((!data.exists() && newData.child('author').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('author').val() === auth.uid))",
-        ".validate": "newData.hasChildren(['author', 'newsKey', 'url', 'headline', 'kind', 'text', 'createdAt'])",
-        "author": { ".validate": "newData.val() === auth.uid" },
-        "newsKey": { ".validate": "newData.isString() && newData.val().length === 40" },
-        "url": { ".validate": "newData.isString() && newData.val().length <= 2000" },
-        "headline": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
-        "kind": { ".validate": "newData.isString() && newData.val().matches(/^(earnest|troll)$/)" },
-        "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1500" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
-      }
-    },
-    "whisperVotes": {
-      ".read": "auth != null",
-      "$whisper": {
-        "$voter": {
-          ".write": "auth != null && auth.uid === $voter && root.child('whispers').child($whisper).child('author').val() !== auth.uid",
-          ".validate": "newData.isString() && newData.val().matches(/^(believe|doubt)$/)"
-        }
-      }
-    },
-    "articleTruth": {
-      "$author": {
-        ".read": "auth != null",
-        "$article": {
-          "$voter": {
-            ".write": "auth != null && auth.uid === $voter && $voter !== $author",
-            ".validate": "newData.isString() && newData.val().matches(/^(true|false|unsure)$/)"
-          }
-        }
-      }
-    },
-    "articleLikes": {
-      "$author": {
-        ".read": "auth != null",
-        "$article": {
-          "$voter": {
-            ".write": "auth != null && auth.uid === $voter && $voter !== $author",
-            ".validate": "newData.val() === true"
-          }
-        }
-      }
-    },
     "syncedGroups": {
       "$owner": {
         "$group": {
@@ -179,22 +37,8 @@
               "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 160" },
               "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30000" },
               "createdAt": { ".validate": "newData.isNumber()" },
-              "tag": { ".validate": "newData.isString() && newData.val().matches(/^(around_me|trivia|entertainment|sports|gossip|hot_takes|strange_tales|folklore|myth|urban_legend|scp_file|romance)$/)" },
-              "geo": {
-                ".validate": "newData.hasChildren(['lat', 'lon'])",
-                "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
-                "lon": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
-                "$other": { ".validate": false }
-              },
               "location": { ".validate": "newData.isString() && newData.val().length <= 200" },
-              "world": { ".validate": "newData.isString() && newData.val().matches(/^(scp|juon|pirate|conspiracy|parallel|history)$/)" },
               "$other": { ".validate": false }
-            }
-          },
-          "images": {
-            "$article": {
-              ".write": "auth != null && root.child('groupDirectory').child(auth.uid).child($owner).child($group).exists() && root.child('syncedGroups').child($owner).child($group).child('articles').child($article).child('author').val() === auth.uid",
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 250000"
             }
           },
           "annotations": {
@@ -207,18 +51,6 @@
                 "end": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() <= root.child('syncedGroups').child($owner).child($group).child('articles').child($article).child('text').val().length && (!data.exists() || data.val() === newData.val())" },
                 "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 4000" },
                 "createdAt": { ".validate": "newData.isNumber() && (!data.exists() || data.val() === newData.val())" },
-                "$other": { ".validate": false }
-              }
-            }
-          },
-          "continuations": {
-            "$article": {
-              "$part": {
-                ".write": "auth != null && root.child('groupDirectory').child(auth.uid).child($owner).child($group).exists() && root.child('syncedGroups').child($owner).child($group).child('articles').child($article).exists() && !data.exists() && newData.child('author').val() === auth.uid",
-                ".validate": "newData.hasChildren(['author', 'text', 'createdAt'])",
-                "author": { ".validate": "newData.val() === auth.uid" },
-                "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000" },
-                "createdAt": { ".validate": "newData.isNumber()" },
                 "$other": { ".validate": false }
               }
             }
