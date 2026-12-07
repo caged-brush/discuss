@@ -369,4 +369,10 @@
     <string name="disclosure_check">I’m in. I’ll check before I believe.</string>
     <string name="disclosure_required">Tick the box to come in.</string>
     <string name="disclosure_accept">I understand</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="reset_sent">If %1$s has an account, a reset link is on its way.</string>
+    <string name="reset_failed">Could not send the reset email. Check your connection and try again.</string>
+    <string name="continuations_title">The story so far, continued</string>
+    <string name="continuations_empty">No one has added to this yet. What happens next?</string>
+    <string name="continue_story">Add the next part</string>
 </resources>

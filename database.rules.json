@@ -96,6 +96,18 @@
               }
             }
           },
+          "continuations": {
+            "$article": {
+              "$part": {
+                ".write": "auth != null && root.child('groupDirectory').child(auth.uid).child($owner).child($group).exists() && root.child('syncedGroups').child($owner).child($group).child('articles').child($article).exists() && !data.exists() && newData.child('author').val() === auth.uid",
+                ".validate": "newData.hasChildren(['author', 'text', 'createdAt'])",
+                "author": { ".validate": "newData.val() === auth.uid" },
+                "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000" },
+                "createdAt": { ".validate": "newData.isNumber()" },
+                "$other": { ".validate": false }
+              }
+            }
+          },
           "replies": {
             "$article": {
               "$annotation": {

@@ -151,6 +151,36 @@
             android:lineSpacingExtra="4dp"
             android:textIsSelectable="true" />
 
+        <!-- Beneath stories only: group members take turns adding to the tale. -->
+        <LinearLayout
+            android:id="@+id/continuationSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/continuations_title"
+                android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+            <LinearLayout
+                android:id="@+id/continuationList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/continueStory"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/continue_story" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

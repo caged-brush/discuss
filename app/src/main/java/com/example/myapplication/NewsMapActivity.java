@@ -63,7 +63,7 @@ public class NewsMapActivity extends SignedInActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (isFinishing()) return;
-        Configuration.getInstance().setUserAgentValue(getPackageName());
+        Configuration.getInstance().setUserAgentValue("Hearsay/1.0 (Android course project; map tiles)");
         File cache = new File(getCacheDir(), "osmdroid");
         Configuration.getInstance().setOsmdroidBasePath(cache);
         Configuration.getInstance().setOsmdroidTileCache(new File(cache, "tiles"));

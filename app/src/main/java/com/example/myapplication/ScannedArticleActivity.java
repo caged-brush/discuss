@@ -36,6 +36,7 @@ public class ScannedArticleActivity extends CloudActivity {
     private boolean truthReady;
     private ArticleTag articleTag;
     private boolean showingVotes;
+    private DataSnapshot continuationParts;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -70,14 +71,48 @@ public class ScannedArticleActivity extends CloudActivity {
             articleTag = tag;
             setUpReaderActions();
             setUpTruth();
+            if (continuationParts != null) renderContinuations(continuationParts);
             articleText = snapshot.child("text").getValue(String.class);
             renderNotes();
         });
+        DatabaseReference parts = room.child("continuations").child(articleId);
+        watch(parts, snapshot -> {
+            continuationParts = snapshot;
+            renderContinuations(snapshot);
+        });
+        findViewById(R.id.continueStory).setOnClickListener(view ->
+                askText(R.string.continue_story, 2000, "", text ->
+                        parts.push().setValue(CloudGroups.entry(currentUid, text), this::writeResult)));
         annotations = room.child("annotations").child(articleId);
         watch(annotations, snapshot -> {
             notes = snapshot;
             renderNotes();
         });
+    }
+
+    /** Beneath stories can be continued by anyone in the group; other tags hide the section. */
+    private void renderContinuations(DataSnapshot parts) {
+        View section = findViewById(R.id.continuationSection);
+        boolean open = articleTag != null && articleTag.beneath;
+        section.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (!open) return;
+        LinearLayout list = findViewById(R.id.continuationList);
+        list.removeAllViews();
+        if (!parts.hasChildren()) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.continuations_empty);
+            list.addView(empty);
+            return;
+        }
+        for (DataSnapshot part : parts.getChildren()) {
+            String text = part.child("text").getValue(String.class);
+            if (text == null) continue;
+            TextView view = new TextView(this);
+            view.setText(text + "\n— " + sender(part));
+            view.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+            view.setPadding(0, 16, 0, 0);
+            list.addView(view);
+        }
     }
 
     /** The same Interested / Not interested and Share choices a news article has. */
