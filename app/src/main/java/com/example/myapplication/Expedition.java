@@ -337,6 +337,8 @@ final class Expedition {
     }
 
     static void setHp(Context context, String uid, int hp) {
+        // Demo mode: health never drops.
+        if (demo) hp = MAX_HP;
         prefs(context, uid).edit().putInt("hp", Math.max(0, Math.min(MAX_HP, hp))).apply();
     }
 
