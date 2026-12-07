@@ -235,6 +235,21 @@
             android:textSize="22sp" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/mapDelete"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:visibility="gone"
+            android:layout_marginTop="8dp"
+            android:contentDescription="@string/icon_delete_mode"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="🗑️"
+            android:textSize="22sp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/mapHistory"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="48dp"

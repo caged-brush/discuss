@@ -27,7 +27,9 @@ final class Glyphs {
             case "@map": res = R.drawable.pirate_treasure_map; break;
             case "@compass": res = R.drawable.pirate_compass; break;
             case "@chest": res = R.drawable.pirate_open_treasure_chest; break;
-            default: return null;
+            default:
+                res = context.getResources().getIdentifier("glyph_" + id.substring(1), "drawable", context.getPackageName());
+                if (res == 0) return null;
         }
         Drawable drawable = ContextCompat.getDrawable(context, res);
         return drawable == null ? null : drawable.mutate();

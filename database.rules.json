@@ -44,7 +44,7 @@
       ".indexOn": ["createdAt"],
       ".read": "auth != null",
       "$icon": {
-        ".write": "auth != null && ((!data.exists() && newData.child('author').val() === auth.uid) || (data.exists() && data.child('author').val() === auth.uid))",
+        ".write": "auth != null && ((!data.exists() && newData.child('author').val() === auth.uid) || (data.exists() && data.child('author').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('circle').exists() && root.child('groupDirectory').child(auth.uid).child(data.child('circle').val()).exists()))",
         ".validate": "newData.hasChildren(['author', 'emoji', 'world', 'lat', 'lon', 'createdAt'])",
         "size": { ".validate": "newData.isNumber() && newData.val() >= 0.5 && newData.val() <= 2.5" },
         "title": { ".validate": "newData.isString() && newData.val().length <= 80" },

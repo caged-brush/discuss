@@ -468,6 +468,11 @@
     <string name="route_need_pirate">Routes only join Pirate Age icons.</string>
     <string name="route_edit">Edit routes</string>
     <string name="route_edit_on">Edit on: drag a gold handle to bend a route, tap it to remove it. Long-press your own icon and drag to move it; open it to resize.</string>
+    <string name="icon_delete_mode">Delete icons</string>
+    <string name="icon_delete_on">Delete on: tap an icon marked with a red X to remove it.</string>
+    <string name="icon_delete_confirm">Remove this icon from the map?</string>
+    <string name="icon_delete_off">Delete off.</string>
+    <string name="icon_delete_denied">Only the author or a circle member can delete this icon.</string>
     <string name="route_edit_off">Edit off.</string>
     <string name="route_remove_title">Remove this route?</string>
     <string name="icon_like">\u2661 %d</string>

@@ -142,6 +142,11 @@ final class PinStyle {
 
     /** A reader-placed emoji: a round sticker ringed in its world's colour, centred on its spot. */
     static Drawable sticker(Context context, World world, String emoji, float scale) {
+        return sticker(context, world, emoji, scale, false);
+    }
+
+    /** With {@code deletable}, a red X badge marks the icon as removable. */
+    static Drawable sticker(Context context, World world, String emoji, float scale, boolean deletable) {
         float d = context.getResources().getDisplayMetrics().density * scale;
         int size = Math.round(40 * d);
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
@@ -164,6 +169,20 @@ final class PinStyle {
             Paint paint = emojiPaint(22 * d);
             Paint.FontMetrics fm = paint.getFontMetrics();
             canvas.drawText(emoji, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, paint);
+        }
+        if (deletable) {
+            float r = size * 0.22f;
+            float cx = size - r, cy = r;
+            Paint badge = new Paint(Paint.ANTI_ALIAS_FLAG);
+            badge.setColor(0xFFE53935);
+            canvas.drawCircle(cx, cy, r, badge);
+            Paint x = new Paint(Paint.ANTI_ALIAS_FLAG);
+            x.setColor(0xFFFFFFFF);
+            x.setStrokeWidth(2f * d);
+            x.setStrokeCap(Paint.Cap.ROUND);
+            float k = r * 0.5f;
+            canvas.drawLine(cx - k, cy - k, cx + k, cy + k, x);
+            canvas.drawLine(cx - k, cy + k, cx + k, cy - k, x);
         }
         return new BitmapDrawable(context.getResources(), bitmap);
     }

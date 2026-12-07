@@ -6,18 +6,17 @@ package com.example.myapplication;
  */
 enum World {
     SCP("scp", "🗄️", "SCP-style files", "Containment, protocols and redacted truths", 0xFF8B6CE0, true,
-            "🗄️", "🔬", "☣️", "🧪", "👁️", "🔦", "📼", "🚪"),
+            "@microscope", "@biohazard", "@tubes", "@eye", "@torch", "@vhs", "@cctv", "@doors"),
     JUON("juon", "👻", "Grudge universe", "Sorrow stays in the rooms where it happened", 0xFFC2465A, true,
-            "👻", "🪞", "🚪", "🩸", "🕯️", "🧒", "📞", "🏚️"),
+            "@ghost", "@mirror", "@doors", "@blood", "@candle", "@phone", "@shrine", "@evileyes"),
     PIRATE("pirate", "🏴‍☠️", "Pirate Age", "Fan-made tales of tides, bounties and treasure", 0xFFE9774F, true,
-            "🏴‍☠️", "⚓", "🧭", "🗺️", "🍎", "🐙", "🦜", "💰",
-            "@galleon", "@flag", "@anchor", "@map", "@compass", "@chest"),
+            "@galleon", "@flag", "@anchor", "@map", "@compass", "@chest", "@pskull", "@octopus", "@parrot"),
     CONSPIRACY("conspiracy", "🕵️", "Conspiracy universe", "Everything is connected. Nothing is checked.", 0xFF5C7AEA, true,
-            "🕵️", "🛸", "🔺", "📡", "🧿", "🦅", "👽", "📎"),
+            "@spy", "@ufo", "@allseeing", "@radar", "@lens", "@eagle", "@alien", "@clip"),
     PARALLEL("parallel", "🌀", "Parallel universes", "The same city, a few degrees off", 0xFF3DC9C4, true,
-            "🌀", "🪞", "🔁", "🌗", "🌌", "🧬", "🪐", "♾️"),
+            "@portal", "@mirror", "@cycle", "@moon", "@galaxy", "@dna", "@planet", "@infinity"),
     HISTORY("history", "📜", "Old news", "Nothing under the sun is new", 0xFFD4A84B, false,
-            "📜", "🏛️", "⚔️", "📰", "🕰️", "🗝️", "⚖️", "📯");
+            "@scroll", "@temple", "@swords", "@news", "@hourglass", "@key", "@scales", "@trumpet");
 
     final String id;
     final String emoji;

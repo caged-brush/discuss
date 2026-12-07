@@ -51,6 +51,7 @@ public class NewsMapActivity extends SignedInActivity {
     private RouteOverlay routeOverlay;
     private final List<com.google.firebase.database.DataSnapshot> routeData = new ArrayList<>();
     private boolean editRoutes;
+    private boolean deleting;
     private final java.util.Map<String, Marker> iconByKey = new java.util.HashMap<>();
     private com.google.firebase.database.DataSnapshot linkingFrom;
     /** Null shows every world; otherwise only legends and icons of this world. */
@@ -437,7 +438,7 @@ public class NewsMapActivity extends SignedInActivity {
                 sticker.setPosition(new GeoPoint(lat, lon));
                 sticker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
                 Double scale = icon.child("size").getValue(Double.class);
-                sticker.setIcon(PinStyle.sticker(this, world, emoji, scale == null ? 1f : scale.floatValue()));
+                sticker.setIcon(PinStyle.sticker(this, world, emoji, scale == null ? 1f : scale.floatValue(), deleting));
                 boolean mine = currentUid.equals(icon.child("author").getValue(String.class));
                 // In edit mode your own icons can be long-pressed and dragged to a new spot.
                 sticker.setDraggable(editRoutes && mine);
@@ -460,7 +461,8 @@ public class NewsMapActivity extends SignedInActivity {
                     }
                 });
                 sticker.setOnMarkerClickListener((marker, view) -> {
-                    if (linkingFrom != null) finishLink(icon, world);
+                    if (deleting) confirmDelete(icon);
+                    else if (linkingFrom != null) finishLink(icon, world);
                     else showIcon(icon, world);
                     return true;
                 });
@@ -582,6 +584,9 @@ public class NewsMapActivity extends SignedInActivity {
         findViewById(R.id.mapPlacing).setOnClickListener(view -> stopPlacing());
         findViewById(R.id.mapEditRoutes).setOnClickListener(view -> {
             editRoutes = !editRoutes;
+            if (!editRoutes) deleting = false;
+            findViewById(R.id.mapDelete).setVisibility(editRoutes ? View.VISIBLE : View.GONE);
+            findViewById(R.id.mapDelete).setAlpha(0.6f);
             if (routeOverlay != null) routeOverlay.editing = editRoutes;
             showPins();
             ((com.google.android.material.button.MaterialButton) view).setAlpha(editRoutes ? 1f : 0.6f);
@@ -589,6 +594,13 @@ public class NewsMapActivity extends SignedInActivity {
             map.invalidate();
         });
         findViewById(R.id.mapEditRoutes).setAlpha(0.6f);
+        findViewById(R.id.mapDelete).setOnClickListener(view -> {
+            deleting = !deleting;
+            view.setAlpha(deleting ? 1f : 0.6f);
+            showPins();
+            showMessage(getString(deleting ? R.string.icon_delete_on : R.string.icon_delete_off));
+            map.invalidate();
+        });
         findViewById(R.id.mapHistory).setOnClickListener(view -> showHistory());
         findViewById(R.id.mapStory).setOnClickListener(view -> StoryUi.journal(this, currentUid, place, this::endJourney, null));
         findViewById(R.id.mapStart).setOnClickListener(view -> chooseJourneyWorld());
@@ -1121,6 +1133,15 @@ public class NewsMapActivity extends SignedInActivity {
         button.setText(label);
         button.setOnClickListener(click);
         return button;
+    }
+
+    private void confirmDelete(com.google.firebase.database.DataSnapshot icon) {
+        String title = icon.child("title").getValue(String.class);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(title == null || title.isEmpty() ? getString(R.string.icon_delete_mode) : title)
+                .setMessage(R.string.icon_delete_confirm)
+                .setPositiveButton(R.string.action_remove, (d, w) -> removeIcon(icon))
+                .setNegativeButton(R.string.action_cancel, null).show();
     }
 
     private void removeIcon(com.google.firebase.database.DataSnapshot icon) {
