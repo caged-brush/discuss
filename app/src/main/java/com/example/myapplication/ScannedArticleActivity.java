@@ -316,13 +316,12 @@ public class ScannedArticleActivity extends CloudActivity {
                 openDiscussion(note);
                 return;
             }
-            new MaterialAlertDialogBuilder(this).setTitle(R.string.cloud_annotation)
-                    .setItems(new CharSequence[]{getString(R.string.cloud_passage_discussion),
-                            getString(R.string.cloud_edit_annotation)}, (dialog, choice) -> {
-                        if (choice == 0) openDiscussion(note);
-                        else askText(R.string.cloud_edit_annotation, CloudGroups.NOTE_LIMIT, text,
-                                edited -> note.getRef().child("text").setValue(edited, this::writeResult));
-                    }).show();
+            Dropdown.menu(view, java.util.Arrays.asList(getString(R.string.cloud_passage_discussion),
+                    getString(R.string.cloud_edit_annotation)), -1, choice -> {
+                if (choice == 0) openDiscussion(note);
+                else askText(R.string.cloud_edit_annotation, CloudGroups.NOTE_LIMIT, text,
+                        edited -> note.getRef().child("text").setValue(edited, this::writeResult));
+            });
         });
         list.addView(row, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));

@@ -29,14 +29,6 @@ public class ProfileActivity extends SignedInActivity {
     private String username;
     private Button blockButton;
     private LinearLayout articlesView;
-    private com.google.android.material.materialswitch.MaterialSwitch pendingVisible;
-    private final androidx.activity.result.ActivityResultLauncher<String[]> nearbyPermission =
-            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts
-                    .RequestMultiplePermissions(), granted -> {
-                if (pendingVisible == null) return;
-                if (LocationHelper.hasPermission(this)) publishNearby(pendingVisible);
-                else pendingVisible.setChecked(false);
-            });
     private com.google.firebase.database.DatabaseReference likesRef;
     private ValueEventListener likesListener;
 
@@ -79,9 +71,9 @@ public class ProfileActivity extends SignedInActivity {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         });
         if (profileTab) {
-            findViewById(R.id.settingsSection).setVisibility(View.VISIBLE);
-            buildThemeSwatches();
-            setUpNearbySwitch();
+            View settings = findViewById(R.id.openSettings);
+            settings.setVisibility(View.VISIBLE);
+            settings.setOnClickListener(view -> startActivity(new Intent(this, SettingsActivity.class)));
         }
         watchLikes();
         View deleteButton = findViewById(R.id.deleteAccount);
@@ -165,70 +157,6 @@ public class ProfileActivity extends SignedInActivity {
                 })
                 .setNegativeButton(getString(R.string.action_cancel), null)
                 .show();
-    }
-
-    /** One round swatch per color theme. Picking one applies it to the whole app right away. */
-    private void buildThemeSwatches() {
-        LinearLayout row = findViewById(R.id.themeSwatches);
-        TextView label = findViewById(R.id.themeLabel);
-        row.removeAllViews();
-        ThemeColors.Palette selected = ThemeColors.current(this);
-        label.setText(getString(R.string.settings_color_theme, getString(selected.nameRes)));
-        float density = getResources().getDisplayMetrics().density;
-        int size = (int) (44 * density);
-        int onSurface = com.google.android.material.color.MaterialColors.getColor(row,
-                com.google.android.material.R.attr.colorOnSurface);
-        for (ThemeColors.Palette palette : ThemeColors.PALETTES) {
-            android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
-            dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            dot.setColor(getColor(palette.swatch));
-            boolean isSelected = palette.key.equals(selected.key);
-            if (isSelected) dot.setStroke((int) (3 * density), onSurface);
-            View swatch = new View(this);
-            swatch.setBackground(dot);
-            swatch.setContentDescription(getString(palette.nameRes));
-            swatch.setSelected(isSelected);
-            swatch.setOnClickListener(view -> {
-                if (isSelected) return;
-                ThemeColors.set(this, palette);
-                recreate();
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
-            params.setMarginEnd((int) (10 * density));
-            row.addView(swatch, params);
-        }
-    }
-
-    /** Opt-in: the user appears under their town only while this is on. */
-    private void setUpNearbySwitch() {
-        com.google.android.material.materialswitch.MaterialSwitch visible = findViewById(R.id.nearbySwitch);
-        visible.setChecked(NearbyPresence.enabled(this, currentUid) && LocationHelper.hasPermission(this));
-        visible.setOnCheckedChangeListener((button, checked) -> {
-            if (!checked) {
-                NearbyPresence.setEnabled(this, currentUid, false);
-                NearbyPresence.hide(this, currentUid);
-                return;
-            }
-            if (!LocationHelper.hasPermission(this)) {
-                pendingVisible = visible;
-                nearbyPermission.launch(LocationHelper.PERMISSIONS);
-                return;
-            }
-            publishNearby(visible);
-        });
-    }
-
-    private void publishNearby(com.google.android.material.materialswitch.MaterialSwitch visible) {
-        LocationHelper.findPlace(this, place -> {
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            if (place == null || NearbyPresence.townKey(place) == null || user == null) {
-                visible.setChecked(false);
-                showMessage(getString(R.string.nearby_publish_failed));
-                return;
-            }
-            NearbyPresence.setEnabled(this, currentUid, true);
-            NearbyPresence.publish(this, currentUid, user.getDisplayName(), place);
-        });
     }
 
     private void confirmDeleteAccount() {

@@ -15,8 +15,24 @@ final class Lore {
     final double lat;
     final double lon;
     final String text;
+    World world = World.PARALLEL;
+    /** For old news: the year, and how today's headlines repeat it. */
+    String year;
+    String echo;
 
-    private Lore(String title, ArticleTag tag, String place, double lat, double lon, String text) {
+    Lore in(World world) {
+        this.world = world;
+        return this;
+    }
+
+    Lore old(String year, String echo) {
+        this.world = World.HISTORY;
+        this.year = year;
+        this.echo = echo;
+        return this;
+    }
+
+    Lore(String title, ArticleTag tag, String place, double lat, double lon, String text) {
         this.title = title;
         this.tag = tag;
         this.place = place;
@@ -46,7 +62,7 @@ final class Lore {
         return 6371 * 2 * Math.asin(Math.sqrt(a)) <= limitKm;
     }
 
-    static final List<Lore> ALL = Collections.unmodifiableList(Arrays.asList(
+    private static final List<Lore> CORE = Arrays.asList(
             new Lore("The Lantern of Gastown", ArticleTag.URBAN_LEGEND, "Vancouver, Canada", 49.2827, -123.1207,
                     "They say a lantern walks Water Street every foggy midnight, and the steam clock stops for one minute to let it pass. "
                             + "Nobody has seen who carries it. Those who follow the light home never remember the walk, only that their keys were already in their hand."),
@@ -127,5 +143,22 @@ final class Lore {
             new Lore("File HX-311: The Lullaby in Server Room B", ArticleTag.SCP_FILE, "Mountain View, United States", 37.3861, -122.0839,
                     "Item: a data hall in which the cooling fans, at 03:12 each night, resolve into a lullaby of seventeen bars. "
                             + "Engineers report calm and a strong desire to log off. Uptime is perfect. Do not ask the system what it dreams about; it will tell you.")
-    ));
+    );
+
+    static final List<Lore> ALL = build();
+
+    private static List<Lore> build() {
+        java.util.ArrayList<Lore> all = new java.util.ArrayList<>(CORE);
+        for (Lore lore : CORE) {
+            if (lore.tag == ArticleTag.SCP_FILE) lore.world = World.SCP;
+        }
+        for (String title : new String[]{"The Lantern of Gastown", "The Last Train Announcer", "The Closes Keep Count"}) {
+            for (Lore lore : CORE) if (lore.title.equals(title)) lore.world = World.JUON;
+        }
+        for (String title : new String[]{"The Ninth Hour Sundial", "Two Radios on the Third Mainland Bridge", "The Tablecloth Remembers"}) {
+            for (Lore lore : CORE) if (lore.title.equals(title)) lore.world = World.CONSPIRACY;
+        }
+        all.addAll(LoreWorlds.MORE);
+        return Collections.unmodifiableList(all);
+    }
 }

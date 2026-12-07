@@ -224,11 +224,9 @@ public class CloudGroupActivity extends CloudActivity {
                 return;
             }
             List<String> ids = new ArrayList<>(articleIds);
-            new MaterialAlertDialogBuilder(this).setTitle(R.string.cloud_scanned_articles)
-                    .setItems(articleTitles.toArray(new String[0]), (dialog, position) ->
-                            startActivity(CloudGroups.address(new Intent(this, ScannedArticleActivity.class), room)
-                                    .putExtra(CloudGroups.ARTICLE, ids.get(position))))
-                    .setNegativeButton(R.string.action_cancel, null).show();
+            Dropdown.menu(view, new ArrayList<>(articleTitles), -1, position ->
+                    startActivity(CloudGroups.address(new Intent(this, ScannedArticleActivity.class), room)
+                            .putExtra(CloudGroups.ARTICLE, ids.get(position))));
         });
     }
 }

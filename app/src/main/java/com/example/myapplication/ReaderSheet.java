@@ -34,6 +34,10 @@ final class ReaderSheet {
         String title = "";
         String place;
         String text = "";
+        /** For old news: how today's headlines repeat it; null for none. */
+        String echo;
+        /** Reading a story from the list records this place, which wakes sealed legends there. */
+        String unlockPlace;
         /** Town whose real news belongs beside this story; null for none. */
         String newsCity;
         /** Load that news straight away instead of waiting for a tap. */
@@ -63,6 +67,12 @@ final class ReaderSheet {
         place.setText(spec.place);
         place.setVisibility(spec.place == null || spec.place.isEmpty() ? View.GONE : View.VISIBLE);
         ((TextView) view.findViewById(R.id.readerBody)).setText(spec.text);
+        if (spec.echo != null && !spec.echo.isEmpty()) {
+            view.findViewById(R.id.readerEchoHeading).setVisibility(View.VISIBLE);
+            TextView echo = view.findViewById(R.id.readerEcho);
+            echo.setText(spec.echo);
+            echo.setVisibility(View.VISIBLE);
+        }
         view.findViewById(R.id.readerClose).setOnClickListener(v -> dialog.dismiss());
         MaterialButton open = view.findViewById(R.id.readerOpen);
         if (spec.open != null) {
@@ -87,20 +97,21 @@ final class ReaderSheet {
         if (spec.newsCity != null && !spec.newsCity.isEmpty()) {
             MaterialButton cross = view.findViewById(R.id.readerCross);
             if (spec.autoNews) {
-                loadNews(activity, dialog, view, spec.newsCity);
+                loadNews(activity, dialog, view, spec);
             } else {
                 cross.setText(activity.getString(R.string.reader_cross, spec.newsCity));
                 cross.setVisibility(View.VISIBLE);
                 cross.setOnClickListener(v -> {
                     cross.setVisibility(View.GONE);
-                    loadNews(activity, dialog, view, spec.newsCity);
+                    loadNews(activity, dialog, view, spec);
                 });
             }
         }
         dialog.show();
     }
 
-    private static void loadNews(Activity activity, BottomSheetDialog dialog, View view, String city) {
+    private static void loadNews(Activity activity, BottomSheetDialog dialog, View view, Spec spec) {
+        String city = spec.newsCity;
         view.findViewById(R.id.readerSeam).setVisibility(View.VISIBLE);
         TextView heading = view.findViewById(R.id.readerNewsHeading);
         heading.setText(activity.getString(R.string.reader_real_heading, city));
@@ -131,7 +142,8 @@ final class ReaderSheet {
                     ((TextView) row.findViewById(R.id.readerNewsSource)).setText(item.source == null ? "" : item.source);
                     ((TextView) row.findViewById(R.id.readerNewsTitle)).setText(item.title);
                     row.setOnClickListener(v -> activity.startActivity(ArticleView.intent(
-                            activity, item.title, item.url, item.author, item.description)));
+                            activity, item.title, item.url, item.author, item.description)
+                            .putExtra(ArticleView.EXTRA_UNLOCK, spec.unlockPlace)));
                     list.addView(row);
                 }
             });

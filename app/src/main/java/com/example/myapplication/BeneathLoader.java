@@ -23,6 +23,8 @@ final class BeneathLoader {
         final Double lat;
         final Double lon;
         final String location;
+        /** The worldview a Beneath post was written in. */
+        final World world;
 
         Post(String owner, String room, String roomName, DataSnapshot article, ArticleTag tag) {
             this.owner = owner;
@@ -37,6 +39,8 @@ final class BeneathLoader {
             this.lat = article.child("geo").child("lat").getValue(Double.class);
             this.lon = article.child("geo").child("lon").getValue(Double.class);
             this.location = article.child("location").getValue(String.class);
+            World written = World.find(article.child("world").getValue(String.class));
+            this.world = written == null ? World.PARALLEL : written;
         }
     }
 

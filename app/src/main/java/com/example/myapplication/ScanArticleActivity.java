@@ -115,6 +115,15 @@ public class ScanArticleActivity extends CloudActivity {
             if (checked) rebuildTags(id == R.id.realmBeneath, null);
         });
         tagGroup.setOnCheckedStateChangeListener((group, ids) -> showKinds());
+        ChipGroup worldGroup = findViewById(R.id.scanWorld);
+        for (World world : World.values()) {
+            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_interest_chip, worldGroup, false);
+            chip.setId(View.generateViewId());
+            chip.setText(world.emoji + " " + world.title);
+            chip.setTag(world.id);
+            worldGroup.addView(chip);
+            if (world == World.PARALLEL) worldGroup.check(chip.getId());
+        }
         attachLocation = findViewById(R.id.scanAttachLocation);
         attachLocation.setChecked(draft.getBoolean("attach_location", true));
         attachLocation.setOnCheckedChangeListener((box, checked) -> {
@@ -262,6 +271,10 @@ public class ScanArticleActivity extends CloudActivity {
         Map<String, Object> value = CloudGroups.entry(currentUid, articleText.getText().toString().trim());
         value.put("title", title.getText().toString().trim());
         value.put("tag", selectedTag());
+        if (realmGroup.getCheckedButtonId() == R.id.realmBeneath) {
+            String world = chipKey(findViewById(R.id.scanWorld));
+            if (world != null) value.put("world", world);
+        }
         if (pinLat != null && pinLon != null) {
             // A pin the author placed wins over the phone's position.
             value.put("geo", geo(pinLat, pinLon));
@@ -303,6 +316,7 @@ public class ScanArticleActivity extends CloudActivity {
     private void rebuildTags(boolean beneath, ArticleTag selected) {
         tagGroup.removeAllViews();
         kindGroup.removeAllViews();
+        findViewById(R.id.scanWorldBox).setVisibility(beneath ? View.VISIBLE : View.GONE);
         ArticleTag top = selected == null ? null : selected.news ? ArticleTag.NEWS : selected;
         addTagChips(tagGroup, ArticleTag.top(beneath), top != null && top.beneath == beneath ? top : null);
         addTagChips(kindGroup, ArticleTag.NEWS_KINDS,

@@ -64,7 +64,7 @@ public class ArticleBrowse extends SignedInActivity {
         buildInterestChips();
 
         sourceButton = findViewById(R.id.newsSourceButton);
-        sourceButton.setOnClickListener(view -> showSourceDialog());
+        sourceButton.setOnClickListener(this::showSourceDialog);
         updateSourceButton();
 
         TextView status = findViewById(R.id.articleStatus);
@@ -324,7 +324,7 @@ public class ArticleBrowse extends SignedInActivity {
     }
 
     /** Lets the reader pin one news service, or leave it on Auto so a used-up quota falls through. */
-    private void showSourceDialog() {
+    private void showSourceDialog(View anchor) {
         NewsHub hub = NewsHub.shared();
         List<NewsProvider> available = hub.configuredProviders();
         if (available.isEmpty()) {
@@ -341,18 +341,13 @@ public class ArticleBrowse extends SignedInActivity {
             names.add(provider.displayName());
         }
         int checked = Math.max(0, ids.indexOf(hub.choice()));
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.news_source_title)
-                .setSingleChoiceItems(names.toArray(new String[0]), checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (ids.get(which).equals(hub.choice())) return;
-                    hub.setChoice(ids.get(which));
-                    updateSourceButton();
-                    userRefresh = true;
-                    news.fetchArticles(NewsRecommendations.QUERY);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        Dropdown.menu(anchor, names, checked, which -> {
+            if (ids.get(which).equals(hub.choice())) return;
+            hub.setChoice(ids.get(which));
+            updateSourceButton();
+            userRefresh = true;
+            news.fetchArticles(NewsRecommendations.QUERY);
+        });
     }
 
     private void showTop() {

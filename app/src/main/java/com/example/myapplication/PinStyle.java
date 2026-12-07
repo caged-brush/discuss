@@ -67,4 +67,104 @@ final class PinStyle {
         glyph.draw(canvas);
         return new BitmapDrawable(context.getResources(), bitmap);
     }
+
+    private static Paint emojiPaint(float sizePx) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(sizePx);
+        paint.setTextAlign(Paint.Align.CENTER);
+        return paint;
+    }
+
+    /** A world-coloured pin with the world's emblem; sealed pins are grey with a lock. */
+    static Drawable legend(Context context, World world, String label, boolean sealed) {
+        float d = context.getResources().getDisplayMetrics().density;
+        float radius = 15 * d;
+        float headCenterY = 0;
+        Paint text = null;
+        float chipH = 0;
+        float chipW = 0;
+        String shown = label;
+        Paint.FontMetrics metrics = null;
+        float gap = 2 * d;
+        if (label != null && !label.trim().isEmpty()) {
+            text = new Paint(Paint.ANTI_ALIAS_FLAG);
+            text.setTypeface(Typeface.create(ResourcesCompat.getFont(context, R.font.tinos), Typeface.BOLD));
+            text.setTextSize(13 * d);
+            text.setColor(0xFFF6E7C1);
+            while (shown.length() > 3 && text.measureText(shown) > 140 * d) shown = shown.substring(0, shown.length() - 2);
+            if (!shown.equals(label)) shown = shown.trim() + "…";
+            metrics = text.getFontMetrics();
+            chipW = text.measureText(shown) + 18 * d;
+            chipH = metrics.descent - metrics.ascent + 8 * d;
+        }
+        int pinH = Math.round(radius * 2 + 12 * d);
+        int width = Math.max(Math.round(radius * 2 + 4 * d), (int) Math.ceil(chipW) + 2);
+        int height = (int) Math.ceil(chipH == 0 ? 0 : chipH + gap) + pinH + 2;
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        int accent = sealed ? 0xFF6B6B7A : world.color;
+
+        if (text != null) {
+            float left = (width - chipW) / 2f;
+            RectF chip = new RectF(left, 1, left + chipW, 1 + chipH);
+            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fill.setColor(0xEB221637);
+            canvas.drawRoundRect(chip, 10 * d, 10 * d, fill);
+            Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(1.2f * d);
+            stroke.setColor(sealed ? 0xFF8A8A99 : accent);
+            canvas.drawRoundRect(chip, 10 * d, 10 * d, stroke);
+            canvas.drawText(shown, left + 9 * d, 1 + 4 * d - metrics.ascent, text);
+            headCenterY = chipH + gap + 1;
+        }
+        float cx = width / 2f;
+        float cy = headCenterY + radius + 1;
+        android.graphics.Path tail = new android.graphics.Path();
+        tail.moveTo(cx - radius * 0.55f, cy + radius * 0.8f);
+        tail.lineTo(cx, cy + radius + 11 * d);
+        tail.lineTo(cx + radius * 0.55f, cy + radius * 0.8f);
+        tail.close();
+        Paint body = new Paint(Paint.ANTI_ALIAS_FLAG);
+        body.setColor(accent);
+        canvas.drawPath(tail, body);
+        canvas.drawCircle(cx, cy, radius, body);
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setStyle(Paint.Style.STROKE);
+        ring.setStrokeWidth(1.6f * d);
+        ring.setColor(0xFFF2C46D);
+        canvas.drawCircle(cx, cy, radius, ring);
+        Paint emoji = emojiPaint(17 * d);
+        Paint.FontMetrics fm = emoji.getFontMetrics();
+        canvas.drawText(sealed ? "🔒" : world.emoji, cx, cy - (fm.ascent + fm.descent) / 2f, emoji);
+        return new BitmapDrawable(context.getResources(), bitmap);
+    }
+
+    /** A reader-placed emoji: a round sticker ringed in its world's colour, centred on its spot. */
+    static Drawable sticker(Context context, World world, String emoji, float scale) {
+        float d = context.getResources().getDisplayMetrics().density * scale;
+        int size = Math.round(40 * d);
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setColor(0xE6180F28);
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f - 2 * d, fill);
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setStyle(Paint.Style.STROKE);
+        ring.setStrokeWidth(2.4f * d);
+        ring.setColor(world.color);
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f - 2 * d, ring);
+        Drawable glyph = Glyphs.drawable(context, emoji);
+        if (glyph != null) {
+            int inset = Math.round(9 * d);
+            glyph.setBounds(inset, inset, size - inset, size - inset);
+            glyph.setTint(0xFFF3E3B8);
+            glyph.draw(canvas);
+        } else {
+            Paint paint = emojiPaint(22 * d);
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            canvas.drawText(emoji, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, paint);
+        }
+        return new BitmapDrawable(context.getResources(), bitmap);
+    }
 }

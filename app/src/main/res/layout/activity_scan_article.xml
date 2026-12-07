@@ -124,6 +124,29 @@
                 app:selectionRequired="true"
                 app:singleSelection="true" />
 
+            <LinearLayout
+                android:id="@+id/scanWorldBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/world_choose"
+                    android:textAppearance="@style/TextAppearance.Discuss.SectionLabel" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/scanWorld"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true" />
+            </LinearLayout>
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/scanPin"
                 style="@style/Widget.Material3.Button.TonalButton.Icon"

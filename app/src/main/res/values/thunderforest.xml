@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Free Hobby Project key from https://manage.thunderforest.com (non-commercial use).
+         Leave blank to fall back to the Mapbox parchment style. -->
+    <string name="thunderforest_key" translatable="false"></string>
+</resources>

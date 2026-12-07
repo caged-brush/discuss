@@ -1,8 +1,11 @@
 package com.example.myapplication;
 
 import android.content.Intent;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -45,6 +48,20 @@ public class NewsMapActivity extends SignedInActivity {
     private List<BeneathLoader.Post> posts = new ArrayList<>();
     private final List<Marker> pins = new ArrayList<>();
     private HaloOverlay halo;
+    private RouteOverlay routeOverlay;
+    private final List<com.google.firebase.database.DataSnapshot> routeData = new ArrayList<>();
+    private boolean editRoutes;
+    private final java.util.Map<String, Marker> iconByKey = new java.util.HashMap<>();
+    private com.google.firebase.database.DataSnapshot linkingFrom;
+    /** Null shows every world; otherwise only legends and icons of this world. */
+    private World worldFilter;
+    private final List<Marker> iconPins = new ArrayList<>();
+    private final List<com.google.firebase.database.DataSnapshot> iconData = new ArrayList<>();
+    /** Set while the reader is choosing where to drop an emoji. */
+    private String placingEmoji;
+    private World placingWorld;
+    private String placingNote;
+    private int knownUnlocked = -1;
     /** Name tags show once the map is zoomed in enough for them not to pile up. */
     private boolean labels;
     private MaterialButtonToggleGroup scaleGroup;
@@ -91,7 +108,8 @@ public class NewsMapActivity extends SignedInActivity {
         list.setAdapter(adapter);
 
         map = findViewById(R.id.mapView);
-        map.setTileSource(TileSourceFactory.MAPNIK);
+        map.setTileSource(MapTiles.source(this));
+        map.getOverlays().add(new org.osmdroid.views.overlay.CopyrightOverlay(this));
         map.setMultiTouchControls(true);
         map.setMinZoomLevel(2.0);
         map.getController().setZoom(3.0);
@@ -99,6 +117,10 @@ public class NewsMapActivity extends SignedInActivity {
         map.getOverlays().add(new MapEventsOverlay(new MapEventsReceiver() {
             @Override
             public boolean singleTapConfirmedHelper(GeoPoint point) {
+                if (placingEmoji != null) {
+                    dropIcon(point);
+                    return true;
+                }
                 select(point.getLatitude(), point.getLongitude(), false);
                 return true;
             }
@@ -131,13 +153,24 @@ public class NewsMapActivity extends SignedInActivity {
             }
         });
         layerGroup = findViewById(R.id.mapLayers);
-        layerGroup.check(R.id.layerBoth);
+        layerGroup.check(R.id.layerReal);
+        // The Both layer is hidden for now, so the menu below follows the group's width.
+        layerGroup.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            View menu = findViewById(R.id.mapWorldMenu);
+            if (menu != null && r - l > 0 && menu.getLayoutParams().width != r - l) {
+                menu.getLayoutParams().width = r - l;
+                menu.requestLayout();
+            }
+        });
         layerGroup.addOnButtonCheckedListener((group, id, checked) -> {
             if (checked) {
+                applyBaseMap();
                 showPins();
                 showLoreHere();
             }
         });
+        setUpWorlds();
+        setUpTools();
         scaleGroup.check(R.id.scaleCountry);
         kindGroup.check(R.id.kindNews);
         MaterialButtonToggleGroup.OnButtonCheckedListener again = (group, id, checked) -> {
@@ -155,7 +188,8 @@ public class NewsMapActivity extends SignedInActivity {
             // Rotating recreates the screen: put the camera, filters and chosen place back.
             map.getController().setZoom(state.getDouble("zoom", 3.0));
             map.getController().setCenter(new GeoPoint(state.getDouble("lat", 30.0), state.getDouble("lon", 0.0)));
-            layerGroup.check(state.getInt("layer", R.id.layerBoth));
+            int savedLayer = state.getInt("layer", R.id.layerReal);
+            layerGroup.check(savedLayer == R.id.layerBoth ? R.id.layerReal : savedLayer);
             scaleGroup.check(state.getInt("scale", R.id.scaleCountry));
             kindGroup.check(state.getInt("kind", R.id.kindNews));
             if (state.containsKey("placeLat")) {
@@ -190,12 +224,30 @@ public class NewsMapActivity extends SignedInActivity {
             posts = loaded;
             showPins();
         });
+        loadIcons();
     }
 
     /** Legends wear the full dusk veil, Both half of it; Real shows the plain map unless Beneath is chosen. */
+    /** Swaps the base map when the style setting, layer or worldview calls for a different one. */
+    private void applyBaseMap() {
+        boolean legends = layerGroup != null && layerGroup.getCheckedButtonId() != R.id.layerReal;
+        org.osmdroid.tileprovider.tilesource.ITileSource wanted = MapTiles.source(this, legends, worldFilter);
+        if (!wanted.name().equals(map.getTileProvider().getTileSource().name())) map.setTileSource(wanted);
+        // The scanned antique map has no detail past about zoom 7; stop there and open on the Caribbean.
+        boolean antique = wanted.name().startsWith("Allmaps");
+        map.setMaxZoomLevel(antique ? 7.0 : (double) wanted.getMaximumZoomLevel());
+        if (antique && map.getZoomLevelDouble() > 7.0) {
+            map.getController().setZoom(5.0);
+            map.getController().setCenter(new GeoPoint(18.0, -75.0));
+        }
+    }
+
     private void applyVeil(int layer) {
         float strength = layer == R.id.layerLegends ? 1f : layer == R.id.layerBoth ? 0.5f : 0f;
         if (Realm.beneath(this)) strength = Math.max(strength, 0.35f);
+        // A Mapbox style already carries its own look, so the purple veil is only for OpenStreetMap.
+        if (!map.getTileProvider().getTileSource().name().equals(
+                org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK.name())) strength = 0f;
         map.getOverlayManager().getTilesOverlay().setColorFilter(Realm.mapTint(strength));
     }
 
@@ -205,68 +257,635 @@ public class NewsMapActivity extends SignedInActivity {
         return (comma < 0 ? location : location.substring(0, comma)).trim();
     }
 
+    private boolean worldShown(World world) {
+        return worldFilter == null || worldFilter == world;
+    }
+
     private void showPins() {
         if (map == null) return;
         map.getOverlays().removeAll(pins);
         pins.clear();
+        map.getOverlays().removeAll(iconPins);
+        iconPins.clear();
+        iconByKey.clear();
         if (halo != null) map.getOverlays().remove(halo);
         halo = null;
+        if (routeOverlay != null) map.getOverlays().remove(routeOverlay);
+        routeOverlay = null;
         int layer = layerGroup.getCheckedButtonId();
         applyVeil(layer);
         labels = map.getZoomLevelDouble() >= 4.5;
+        boolean night = Night.isNight(this);
         List<Marker> markers = new ArrayList<>();
-        List<GeoPoint> legendPoints = new ArrayList<>();
+        List<GeoPoint> glowPoints = new ArrayList<>();
         List<GeoPoint> realPoints = new ArrayList<>();
         for (BeneathLoader.Post post : posts) {
             if (post.lat == null || post.lon == null) continue;
             boolean legend = post.tag.beneath;
             if (layer == R.id.layerReal && legend || layer == R.id.layerLegends && !legend) continue;
+            if (legend && !worldShown(post.world)) continue;
             Marker pin = new Marker(map);
             GeoPoint point = new GeoPoint(post.lat, post.lon);
             pin.setPosition(point);
             pin.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
             String name = city(post.location);
-            pin.setIcon(PinStyle.pin(this, legend, labels ? (name == null ? post.title : name) : null));
+            String label = labels ? (name == null ? post.title : name) : null;
+            if (legend) {
+                boolean glow = post.world.glowsAtNight == night;
+                pin.setIcon(PinStyle.legend(this, post.world, label, false));
+                pin.setAlpha(glow ? 1f : 0.5f);
+                if (glow) glowPoints.add(point);
+            } else {
+                pin.setIcon(PinStyle.pin(this, false, label));
+                realPoints.add(point);
+            }
             pin.setOnMarkerClickListener((marker, view) -> {
                 showPost(post, legend);
                 return true;
             });
             markers.add(pin);
-            (legend ? legendPoints : realPoints).add(point);
         }
         if (layer != R.id.layerReal) {
             for (Lore lore : Lore.ALL) {
+                if (!worldShown(lore.world)) continue;
+                boolean open = Unlocks.has(this, currentUid, lore);
+                boolean glow = open && lore.world.glowsAtNight == night;
                 Marker pin = new Marker(map);
                 GeoPoint point = new GeoPoint(lore.lat, lore.lon);
                 pin.setPosition(point);
                 pin.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-                pin.setIcon(PinStyle.pin(this, true, labels ? lore.city() : null));
+                String label = !labels ? null : open ? lore.city() : getString(R.string.sealed_label);
+                pin.setIcon(PinStyle.legend(this, lore.world, label, !open));
+                pin.setAlpha(!open ? 0.7f : glow ? 1f : 0.5f);
                 pin.setOnMarkerClickListener((marker, view) -> {
                     showLore(lore);
                     return true;
                 });
                 markers.add(pin);
-                legendPoints.add(point);
+                if (glow) glowPoints.add(point);
             }
+            // Icons that readers placed to build out a worldview.
+            for (com.google.firebase.database.DataSnapshot icon : iconData) {
+                World world = World.find(icon.child("world").getValue(String.class));
+                Double lat = icon.child("lat").getValue(Double.class);
+                Double lon = icon.child("lon").getValue(Double.class);
+                String emoji = icon.child("emoji").getValue(String.class);
+                if (world == null || lat == null || lon == null || emoji == null || !worldShown(world)) continue;
+                Marker sticker = new Marker(map);
+                sticker.setPosition(new GeoPoint(lat, lon));
+                sticker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
+                Double scale = icon.child("size").getValue(Double.class);
+                sticker.setIcon(PinStyle.sticker(this, world, emoji, scale == null ? 1f : scale.floatValue()));
+                boolean mine = currentUid.equals(icon.child("author").getValue(String.class));
+                // In edit mode your own icons can be long-pressed and dragged to a new spot.
+                sticker.setDraggable(editRoutes && mine);
+                sticker.setOnMarkerDragListener(new Marker.OnMarkerDragListener() {
+                    @Override
+                    public void onMarkerDrag(Marker marker) {}
+
+                    @Override
+                    public void onMarkerDragStart(Marker marker) {}
+
+                    @Override
+                    public void onMarkerDragEnd(Marker marker) {
+                        java.util.Map<String, Object> move = new java.util.HashMap<>();
+                        move.put("lat", Math.round(marker.getPosition().getLatitude() * 1000) / 1000.0);
+                        move.put("lon", Math.round(marker.getPosition().getLongitude() * 1000) / 1000.0);
+                        MapIcons.root().child(icon.getKey()).updateChildren(move, (error, ref) -> {
+                            if (error != null) showMessage(error.getMessage());
+                            loadIcons();
+                        });
+                    }
+                });
+                sticker.setOnMarkerClickListener((marker, view) -> {
+                    if (linkingFrom != null) finishLink(icon, world);
+                    else showIcon(icon, world);
+                    return true;
+                });
+                iconPins.add(sticker);
+                iconByKey.put(icon.getKey(), sticker);
+            }
+            buildRoutes();
         }
-        // Underneath the pins, the Both layer joins legends to nearby real stories and ripples around them.
-        if (layer == R.id.layerBoth) {
-            halo = new HaloOverlay(this, legendPoints, realPoints);
+        // Underneath the pins, the Both layer joins glowing legends to nearby real stories and ripples around them.
+        if (layer == R.id.layerBoth || layer == R.id.layerLegends) {
+            halo = new HaloOverlay(this, glowPoints, layer == R.id.layerBoth ? realPoints : new ArrayList<>());
             map.getOverlays().add(halo);
         }
         pins.addAll(markers);
         map.getOverlays().addAll(markers);
+        map.getOverlays().addAll(iconPins);
+        // Routes are drawn last, above the icons.
+        if (routeOverlay != null) map.getOverlays().add(routeOverlay);
         map.invalidate();
+    }
+
+    /** Worldview picker: a collapsed drop-down by default, or chips when Settings asks for them. */
+    private void setUpWorlds() {
+        boolean menu = Realm.worldMenu(this);
+        View scroll = findViewById(R.id.mapWorldScroll);
+        View menuBox = findViewById(R.id.mapWorldMenu);
+        scroll.setVisibility(menu ? View.GONE : View.VISIBLE);
+        menuBox.setVisibility(menu ? View.VISIBLE : View.GONE);
+        World[] all = World.values();
+        if (menu) {
+            List<String> labels = new ArrayList<>();
+            labels.add("");
+            for (World world : all) labels.add(world.emoji + " " + world.title);
+            com.google.android.material.textfield.MaterialAutoCompleteTextView text = findViewById(R.id.mapWorldMenuText);
+            text.setAdapter(new android.widget.ArrayAdapter<String>(NewsMapActivity.this,
+                    android.R.layout.simple_dropdown_item_1line, labels) {
+                @Override
+                public View getView(int position, View convert, ViewGroup parent) {
+                    TextView row = (TextView) super.getView(position, convert, parent);
+                    if (position == 0) {
+                        // The first entry is the whole map, shown as a globe instead of words.
+                        Drawable globe = androidx.core.content.ContextCompat.getDrawable(NewsMapActivity.this, R.drawable.ic_globe);
+                        row.setCompoundDrawablesRelativeWithIntrinsicBounds(globe, null, null, null);
+                        row.setContentDescription(getString(R.string.world_all));
+                    } else {
+                        row.setCompoundDrawablesRelative(null, null, null, null);
+                        row.setContentDescription(null);
+                    }
+                    return row;
+                }
+
+                @Override
+                public android.widget.Filter getFilter() {
+                    // Every world stays listed, whatever the field currently shows.
+                    return new android.widget.Filter() {
+                        @Override
+                        protected FilterResults performFiltering(CharSequence constraint) {
+                            FilterResults all = new FilterResults();
+                            all.values = labels;
+                            all.count = labels.size();
+                            return all;
+                        }
+
+                        @Override
+                        protected void publishResults(CharSequence constraint, FilterResults results) {
+                            notifyDataSetChanged();
+                        }
+                    };
+                }
+            });
+            text.setDropDownWidth((int) (300 * getResources().getDisplayMetrics().density));
+            text.setSingleLine(true);
+            text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            // The field is narrow, so it shows the world's name without the bracketed note.
+            text.setText(worldFilter == null ? "" : worldFilter.emoji + " " + worldFilter.title.split(" \\(")[0], false);
+            text.setOnItemClickListener((parent, item, position, id) -> {
+                worldFilter = position == 0 ? null : all[position - 1];
+                applyBaseMap();
+                text.setText(worldFilter == null ? "" : worldFilter.emoji + " " + worldFilter.title.split(" \\(")[0], false);
+                showPins();
+                showLoreHere();
+            });
+            return;
+        }
+        com.google.android.material.chip.ChipGroup group = findViewById(R.id.mapWorlds);
+        group.removeAllViews();
+        for (int i = -1; i < all.length; i++) {
+            World world = i < 0 ? null : all[i];
+            com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+            chip.setId(View.generateViewId());
+            if (world == null) {
+                chip.setChipIcon(androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_globe));
+                chip.setChipIconVisible(true);
+                chip.setContentDescription(getString(R.string.world_all));
+            } else {
+                chip.setText(world.emoji + " " + world.title);
+            }
+            chip.setCheckable(true);
+            int surface = com.google.android.material.color.MaterialColors.getColor(chip,
+                    com.google.android.material.R.attr.colorSurface);
+            int picked = com.google.android.material.color.MaterialColors.getColor(chip,
+                    com.google.android.material.R.attr.colorSecondaryContainer);
+            chip.setChipBackgroundColor(new android.content.res.ColorStateList(
+                    new int[][]{{android.R.attr.state_checked}, {}},
+                    new int[]{picked, (surface & 0x00FFFFFF) | 0xE6000000}));
+            chip.setOnClickListener(view -> {
+                worldFilter = world;
+                applyBaseMap();
+                showPins();
+                showLoreHere();
+            });
+            group.addView(chip);
+            if (world == worldFilter) group.check(chip.getId());
+        }
+    }
+
+    private void setUpTools() {
+        findViewById(R.id.mapAddIcon).setOnClickListener(view -> chooseIcon());
+        findViewById(R.id.mapPlacing).setOnClickListener(view -> stopPlacing());
+        findViewById(R.id.mapEditRoutes).setOnClickListener(view -> {
+            editRoutes = !editRoutes;
+            if (routeOverlay != null) routeOverlay.editing = editRoutes;
+            showPins();
+            ((com.google.android.material.button.MaterialButton) view).setAlpha(editRoutes ? 1f : 0.6f);
+            showMessage(getString(editRoutes ? R.string.route_edit_on : R.string.route_edit_off));
+            map.invalidate();
+        });
+        findViewById(R.id.mapEditRoutes).setAlpha(0.6f);
+    }
+
+
+    /** A sheet to pick a world, an emoji and an optional note; then the next tap on the map places it. */
+    private void chooseIcon() {
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
+        TextView title = new TextView(this);
+        title.setText(R.string.place_title);
+        title.setTextAppearance(R.style.TextAppearance_Discuss_Heading);
+        box.addView(title);
+
+        World[] worlds = World.values();
+        World[] chosen = {worldFilter == null ? World.PARALLEL : worldFilter};
+        String[] emoji = {chosen[0].icons[0]};
+        TextView tagline = new TextView(this);
+        tagline.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+        com.google.android.material.chip.ChipGroup worldGroup = new com.google.android.material.chip.ChipGroup(this);
+        worldGroup.setSingleSelection(true);
+        worldGroup.setSelectionRequired(true);
+        com.google.android.material.chip.ChipGroup iconGroup = new com.google.android.material.chip.ChipGroup(this);
+        iconGroup.setSingleSelection(true);
+        iconGroup.setSelectionRequired(true);
+        Runnable fillIcons = () -> {
+            iconGroup.removeAllViews();
+            tagline.setText(chosen[0].tagline);
+            for (String icon : chosen[0].icons) {
+                com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+                chip.setId(View.generateViewId());
+                Drawable glyph = Glyphs.drawable(this, icon);
+                if (glyph != null) {
+                    glyph.setTint(com.google.android.material.color.MaterialColors.getColor(chip,
+                            com.google.android.material.R.attr.colorOnSurface));
+                    chip.setChipIcon(glyph);
+                    chip.setChipIconVisible(true);
+                    chip.setChipIconSize(28 * getResources().getDisplayMetrics().density);
+                    chip.setText(" ");
+                } else {
+                    chip.setText(icon);
+                    chip.setTextSize(24);
+                }
+                chip.setCheckable(true);
+                chip.setOnClickListener(v -> emoji[0] = icon);
+                iconGroup.addView(chip);
+                if (icon.equals(emoji[0])) iconGroup.check(chip.getId());
+            }
+            if (iconGroup.getCheckedChipId() == View.NO_ID) {
+                emoji[0] = chosen[0].icons[0];
+                iconGroup.check(iconGroup.getChildAt(0).getId());
+            }
+        };
+        for (World world : worlds) {
+            com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText(world.emoji + " " + world.title);
+            chip.setCheckable(true);
+            chip.setOnClickListener(v -> {
+                chosen[0] = world;
+                emoji[0] = world.icons[0];
+                fillIcons.run();
+            });
+            worldGroup.addView(chip);
+            if (world == chosen[0]) worldGroup.check(chip.getId());
+        }
+        box.addView(worldGroup);
+        box.addView(tagline);
+        box.addView(iconGroup);
+        fillIcons.run();
+
+        com.google.android.material.textfield.TextInputLayout noteBox = new com.google.android.material.textfield.TextInputLayout(
+                this, null, com.google.android.material.R.attr.textInputOutlinedStyle);
+        noteBox.setHint(getString(R.string.place_note_hint));
+        com.google.android.material.textfield.TextInputEditText note = new com.google.android.material.textfield.TextInputEditText(noteBox.getContext());
+        note.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(MapIcons.NOTE_LIMIT)});
+        noteBox.addView(note);
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        noteParams.topMargin = pad / 2;
+        box.addView(noteBox, noteParams);
+
+        com.google.android.material.button.MaterialButton go = new com.google.android.material.button.MaterialButton(this);
+        go.setText(R.string.place_action);
+        go.setOnClickListener(v -> {
+            placingEmoji = emoji[0];
+            placingWorld = chosen[0];
+            placingNote = note.getText() == null ? "" : note.getText().toString();
+            dialog.dismiss();
+            showPlacingBanner();
+        });
+        LinearLayout.LayoutParams goParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        goParams.topMargin = pad / 2;
+        box.addView(go, goParams);
+        dialog.setContentView(box);
+        dialog.show();
+    }
+
+    private void showPlacingBanner() {
+        TextView banner = findViewById(R.id.mapPlacing);
+        banner.setText(getString(R.string.place_banner, Glyphs.text(placingEmoji, placingWorld)));
+        banner.setVisibility(View.VISIBLE);
+        sheet.setState(BottomSheetBehavior.STATE_COLLAPSED);
+    }
+
+    private void stopPlacing() {
+        placingEmoji = null;
+        placingWorld = null;
+        linkingFrom = null;
+        findViewById(R.id.mapPlacing).setVisibility(View.GONE);
+    }
+
+    private void dropIcon(GeoPoint point) {
+        MapIcons.root().push().setValue(MapIcons.entry(currentUid, placingEmoji, placingWorld,
+                point.getLatitude(), point.getLongitude(), placingNote), (error, ref) -> {
+            if (error != null) showMessage(error.getMessage());
+            else {
+                showMessage(getString(R.string.place_done));
+                loadIcons();
+            }
+        });
+        stopPlacing();
+    }
+
+    private void loadIcons() {
+        MapIcons.root().orderByChild("createdAt").limitToLast(300).get().addOnCompleteListener(task -> {
+            if (isFinishing() || !task.isSuccessful() || task.getResult() == null) return;
+            iconData.clear();
+            for (com.google.firebase.database.DataSnapshot icon : task.getResult().getChildren()) iconData.add(icon);
+            MapIcons.routes().orderByChild("createdAt").limitToLast(300).get().addOnCompleteListener(routes -> {
+                if (isFinishing()) return;
+                routeData.clear();
+                if (routes.isSuccessful() && routes.getResult() != null) {
+                    for (com.google.firebase.database.DataSnapshot route : routes.getResult().getChildren()) routeData.add(route);
+                }
+                showPins();
+            });
+        });
+    }
+
+    private void buildRoutes() {
+        java.util.Map<String, GeoPoint> spots = new java.util.HashMap<>();
+        for (com.google.firebase.database.DataSnapshot icon : iconData) {
+            Double lat = icon.child("lat").getValue(Double.class);
+            Double lon = icon.child("lon").getValue(Double.class);
+            if (lat != null && lon != null && World.PIRATE.id.equals(icon.child("world").getValue(String.class))) {
+                spots.put(icon.getKey(), new GeoPoint(lat, lon));
+            }
+        }
+        List<RouteOverlay.Route> routes = new ArrayList<>();
+        if (worldShown(World.PIRATE)) {
+            for (com.google.firebase.database.DataSnapshot data : routeData) {
+                GeoPoint from = spots.get(data.child("from").getValue(String.class));
+                GeoPoint to = spots.get(data.child("to").getValue(String.class));
+                if (from == null || to == null) continue;
+                RouteOverlay.Route route = new RouteOverlay.Route();
+                route.id = data.getKey();
+                route.from = from;
+                route.to = to;
+                Double cx = data.child("cx").getValue(Double.class);
+                Double cy = data.child("cy").getValue(Double.class);
+                if (cx != null && cy != null) route.control = new GeoPoint(cx, cy);
+                route.own = currentUid.equals(data.child("author").getValue(String.class));
+                routes.add(route);
+            }
+        }
+        if (routes.isEmpty()) return;
+        routeOverlay = new RouteOverlay(this, routes, new RouteOverlay.Listener() {
+            @Override
+            public void bent(RouteOverlay.Route route, GeoPoint control) {
+                java.util.Map<String, Object> update = new java.util.HashMap<>();
+                update.put("cx", Math.round(control.getLatitude() * 10000) / 10000.0);
+                update.put("cy", Math.round(control.getLongitude() * 10000) / 10000.0);
+                MapIcons.routes().child(route.id).updateChildren(update, (error, ref) -> {
+                    if (error != null) showMessage(error.getMessage());
+                    loadIcons();
+                });
+                route.control = control;
+            }
+
+            @Override
+            public void tapped(RouteOverlay.Route route) {
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(NewsMapActivity.this)
+                        .setTitle(R.string.route_remove_title)
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .setPositiveButton(R.string.icon_delete, (d, which) ->
+                                MapIcons.routes().child(route.id).removeValue((error, ref) -> loadIcons()))
+                        .show();
+            }
+        });
+        routeOverlay.editing = editRoutes;
+    }
+
+    private void startLink(com.google.android.material.bottomsheet.BottomSheetDialog from,
+                           com.google.firebase.database.DataSnapshot icon) {
+        from.dismiss();
+        linkingFrom = icon;
+        TextView banner = findViewById(R.id.mapPlacing);
+        banner.setText(R.string.route_banner);
+        banner.setVisibility(View.VISIBLE);
+        sheet.setState(BottomSheetBehavior.STATE_COLLAPSED);
+    }
+
+    private void finishLink(com.google.firebase.database.DataSnapshot icon, World world) {
+        com.google.firebase.database.DataSnapshot first = linkingFrom;
+        if (world != World.PIRATE) {
+            showMessage(getString(R.string.route_need_pirate));
+            return;
+        }
+        if (icon.getKey() != null && icon.getKey().equals(first.getKey())) {
+            showMessage(getString(R.string.route_same));
+            return;
+        }
+        stopPlacing();
+        MapIcons.routes().push().setValue(MapIcons.route(currentUid, first.getKey(), icon.getKey()), (error, ref) -> {
+            if (error != null) showMessage(error.getMessage());
+            else {
+                showMessage(getString(R.string.route_done));
+                loadIcons();
+            }
+        });
+    }
+
+    private void writeStory(com.google.firebase.database.DataSnapshot icon) {
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(pad, pad / 2, pad, 0);
+        com.google.android.material.textfield.TextInputLayout titleBox = new com.google.android.material.textfield.TextInputLayout(
+                this, null, com.google.android.material.R.attr.textInputOutlinedStyle);
+        titleBox.setHint(getString(R.string.icon_story_title_hint));
+        com.google.android.material.textfield.TextInputEditText title = new com.google.android.material.textfield.TextInputEditText(titleBox.getContext());
+        title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(MapIcons.STORY_TITLE_LIMIT)});
+        title.setText(icon.child("title").getValue(String.class));
+        titleBox.addView(title);
+        form.addView(titleBox);
+        com.google.android.material.textfield.TextInputLayout textBox = new com.google.android.material.textfield.TextInputLayout(
+                this, null, com.google.android.material.R.attr.textInputOutlinedStyle);
+        textBox.setHint(getString(R.string.icon_story_text_hint));
+        com.google.android.material.textfield.TextInputEditText text = new com.google.android.material.textfield.TextInputEditText(textBox.getContext());
+        text.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(MapIcons.STORY_LIMIT)});
+        text.setMinLines(4);
+        text.setGravity(android.view.Gravity.TOP);
+        text.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        text.setText(icon.child("story").getValue(String.class));
+        textBox.addView(text);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = pad / 2;
+        form.addView(textBox, params);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.icon_story_write)
+                .setView(form)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_done, (d, which) -> {
+                    java.util.Map<String, Object> update = new java.util.HashMap<>();
+                    String t = title.getText() == null ? "" : title.getText().toString().trim();
+                    String body = text.getText() == null ? "" : text.getText().toString().trim();
+                    update.put("title", t.isEmpty() ? null : t);
+                    update.put("story", body.isEmpty() ? null : body);
+                    MapIcons.root().child(icon.getKey()).updateChildren(update, (error, ref) -> {
+                        if (error != null) showMessage(error.getMessage());
+                        else loadIcons();
+                    });
+                })
+                .show();
+    }
+
+    private void showIcon(com.google.firebase.database.DataSnapshot icon, World world) {
+        String note = icon.child("note").getValue(String.class);
+        String storyTitle = icon.child("title").getValue(String.class);
+        String story = icon.child("story").getValue(String.class);
+        boolean own = currentUid.equals(icon.child("author").getValue(String.class));
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
+        TextView kicker = new TextView(this);
+        kicker.setText(Glyphs.text(icon.child("emoji").getValue(String.class), world) + "  " + world.title);
+        kicker.setTextAppearance(R.style.TextAppearance_Discuss_Kicker);
+        box.addView(kicker);
+        TextView head = new TextView(this);
+        head.setText(story == null ? (note == null || note.isEmpty() ? world.tagline : note) : (storyTitle == null ? world.tagline : storyTitle));
+        head.setTextAppearance(R.style.TextAppearance_Discuss_Heading);
+        box.addView(head);
+        if (story != null) {
+            TextView body = new TextView(this);
+            body.setText(story);
+            body.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+            body.setTextSize(16);
+            body.setPadding(0, pad / 2, 0, 0);
+            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+            scroll.addView(body);
+            box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (own && editRoutes) {
+            TextView sizeLabel = new TextView(this);
+            sizeLabel.setText(R.string.icon_size);
+            sizeLabel.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+            sizeLabel.setPadding(0, pad / 2, 0, 0);
+            box.addView(sizeLabel);
+            Double current = icon.child("size").getValue(Double.class);
+            com.google.android.material.slider.Slider slider = new com.google.android.material.slider.Slider(this);
+            slider.setValueFrom(MapIcons.SIZE_MIN);
+            slider.setValueTo(MapIcons.SIZE_MAX);
+            slider.setStepSize(0.1f);
+            slider.setValue(current == null ? 1f : Math.max(MapIcons.SIZE_MIN, Math.min(MapIcons.SIZE_MAX, current.floatValue())));
+            slider.addOnChangeListener((s, value, fromUser) -> {
+                // Preview the new size on the map while the slider moves.
+                Marker live = iconByKey.get(icon.getKey());
+                String glyph = icon.child("emoji").getValue(String.class);
+                if (live != null && glyph != null) {
+                    live.setIcon(PinStyle.sticker(this, world, glyph, value));
+                    map.invalidate();
+                }
+            });
+            slider.addOnSliderTouchListener(new com.google.android.material.slider.Slider.OnSliderTouchListener() {
+                @Override
+                public void onStartTrackingTouch(com.google.android.material.slider.Slider s) {}
+
+                @Override
+                public void onStopTrackingTouch(com.google.android.material.slider.Slider s) {
+                    java.util.Map<String, Object> resize = new java.util.HashMap<>();
+                    resize.put("size", Math.round(s.getValue() * 10) / 10.0);
+                    MapIcons.root().child(icon.getKey()).updateChildren(resize, (error, ref) -> {
+                        if (error != null) showMessage(error.getMessage());
+                        else loadIcons();
+                    });
+                }
+            });
+            box.addView(slider);
+        }
+        TextView by = new TextView(this);
+        by.setText(own ? R.string.icon_own : R.string.icon_other);
+        by.setTextAppearance(R.style.TextAppearance_Discuss_Supporting);
+        by.setPadding(0, pad / 2, 0, pad / 2);
+        box.addView(by);
+        if (own) box.addView(sheetButton(own && story != null ? R.string.icon_story_edit : R.string.icon_story_write,
+                v -> {
+                    dialog.dismiss();
+                    writeStory(icon);
+                }));
+        if (world == World.PIRATE) box.addView(sheetButton(R.string.route_link, v -> startLink(dialog, icon)));
+        if (own) box.addView(sheetButton(R.string.icon_delete, v -> {
+            dialog.dismiss();
+            removeIcon(icon);
+        }));
+        dialog.setContentView(box);
+        dialog.show();
+    }
+
+    private com.google.android.material.button.MaterialButton sheetButton(int label, View.OnClickListener click) {
+        com.google.android.material.button.MaterialButton button = new com.google.android.material.button.MaterialButton(
+                this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        button.setText(label);
+        button.setOnClickListener(click);
+        return button;
+    }
+
+    private void removeIcon(com.google.firebase.database.DataSnapshot icon) {
+        // Routes that end at this icon would dangle, so they go with it.
+        for (com.google.firebase.database.DataSnapshot route : routeData) {
+            if (icon.getKey().equals(route.child("from").getValue(String.class))
+                    || icon.getKey().equals(route.child("to").getValue(String.class))) {
+                if (currentUid.equals(route.child("author").getValue(String.class))) {
+                    MapIcons.routes().child(route.getKey()).removeValue();
+                }
+            }
+        }
+        MapIcons.root().child(icon.getKey()).removeValue((error, ref) -> loadIcons());
     }
 
     private void showLore(Lore lore) {
         ReaderSheet.Spec spec = new ReaderSheet.Spec();
-        spec.kicker = lore.tag.display(this) + " · " + getString(R.string.lore_archive_label);
-        spec.title = lore.title;
-        spec.place = "📍 " + lore.place;
-        spec.text = lore.text;
+        boolean open = Unlocks.has(this, currentUid, lore);
         spec.newsCity = lore.city();
-        spec.autoNews = layerGroup.getCheckedButtonId() == R.id.layerBoth;
+        spec.unlockPlace = lore.city();
+        if (!open) {
+            // A sealed legend: reading something real from this place is the key.
+            spec.kicker = getString(R.string.sealed_kicker);
+            spec.title = getString(R.string.sealed_title, lore.city());
+            spec.place = "📍 " + lore.place;
+            spec.text = getString(R.string.sealed_body);
+            spec.autoNews = true;
+        } else {
+            spec.kicker = lore.world.emoji + " " + lore.world.title + (lore.year == null ? "" : " · " + lore.year)
+                    + " · " + getString(R.string.lore_archive_label);
+            spec.title = lore.title;
+            spec.place = "📍 " + lore.place;
+            spec.text = lore.text;
+            spec.echo = lore.echo;
+            spec.autoNews = layerGroup.getCheckedButtonId() == R.id.layerBoth;
+        }
         ReaderSheet.show(this, spec);
     }
 
@@ -275,7 +894,7 @@ public class NewsMapActivity extends SignedInActivity {
         TextView link = findViewById(R.id.mapLoreLink);
         List<Lore> here = new ArrayList<>();
         if (place != null && layerGroup.getCheckedButtonId() != R.id.layerReal) {
-            for (Lore lore : Lore.ALL) if (lore.near(place, scale())) here.add(lore);
+            for (Lore lore : Lore.ALL) if (worldShown(lore.world) && lore.near(place, scale())) here.add(lore);
         }
         if (here.isEmpty()) {
             link.setVisibility(View.GONE);
@@ -289,7 +908,11 @@ public class NewsMapActivity extends SignedInActivity {
                 return;
             }
             String[] titles = new String[here.size()];
-            for (int i = 0; i < titles.length; i++) titles[i] = here.get(i).title;
+            for (int i = 0; i < titles.length; i++) {
+                Lore lore = here.get(i);
+                titles[i] = Unlocks.has(this, currentUid, lore)
+                        ? lore.world.emoji + " " + lore.title : "🔒 " + getString(R.string.sealed_title, lore.city());
+            }
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.lore_here_title)
                     .setItems(titles, (dialog, which) -> showLore(here.get(which)))
@@ -300,11 +923,12 @@ public class NewsMapActivity extends SignedInActivity {
 
     private void showPost(BeneathLoader.Post post, boolean legend) {
         ReaderSheet.Spec spec = new ReaderSheet.Spec();
-        spec.kicker = post.tag.display(this);
+        spec.kicker = legend ? post.world.emoji + " " + post.world.title + " · " + post.tag.display(this) : post.tag.display(this);
         spec.title = post.title;
         spec.place = post.location == null || post.location.isEmpty() ? null : "📍 " + post.location;
         spec.text = post.text == null ? "" : post.text.trim();
         spec.newsCity = city(post.location);
+        spec.unlockPlace = spec.newsCity;
         spec.autoNews = layerGroup.getCheckedButtonId() == R.id.layerBoth;
         spec.image = CloudGroups.root().child("syncedGroups").child(post.owner).child(post.room)
                 .child("images").child(post.id);
@@ -382,6 +1006,7 @@ public class NewsMapActivity extends SignedInActivity {
         int request = ++generation;
         String name = place.name(scale());
         placeLabel.setText(getString(R.string.map_place_label, name));
+        adapter.setUnlockPlace(name);
         boolean events = kindGroup.getCheckedButtonId() == R.id.kindEvents;
         String query = "\"" + name.replace("\"", "") + "\"" + (events ? " AND events" : "");
         progress.setVisibility(View.VISIBLE);
@@ -417,6 +1042,14 @@ public class NewsMapActivity extends SignedInActivity {
         super.onResume();
         if (map != null) {
             map.onResume();
+            applyBaseMap();
+            setUpWorlds();
+            int unlocked = Unlocks.count(this, currentUid, Lore.ALL);
+            if (knownUnlocked >= 0 && unlocked > knownUnlocked) {
+                com.google.android.material.snackbar.Snackbar.make(findViewById(R.id.main),
+                        R.string.unlocked_message, com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+            }
+            knownUnlocked = unlocked;
             loadPins();
         }
     }

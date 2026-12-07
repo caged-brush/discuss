@@ -32,6 +32,17 @@ final class Realm {
         return new android.graphics.ColorMatrixColorFilter(mixed);
     }
 
+    /** True when the map's worldview picker is a collapsed drop-down; false shows every world as a chip. */
+    static boolean worldMenu(Context context) {
+        return context.getApplicationContext().getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .getBoolean("world_menu", true);
+    }
+
+    static void setWorldMenu(Context context, boolean menu) {
+        context.getApplicationContext().getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .edit().putBoolean("world_menu", menu).apply();
+    }
+
     static void set(Context context, boolean beneath) {
         context.getApplicationContext().getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .edit().putBoolean("beneath", beneath).apply();

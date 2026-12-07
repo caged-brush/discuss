@@ -61,6 +61,25 @@
                     android:textIsSelectable="true"
                     android:textSize="19sp" />
 
+                <TextView
+                    android:id="@+id/readerEchoHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:text="@string/reader_echo"
+                    android:textAppearance="@style/TextAppearance.Discuss.SectionLabel"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/readerEcho"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingMultiplier="1.1"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textStyle="italic"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:id="@+id/readerSeam"
                     android:layout_width="match_parent"
