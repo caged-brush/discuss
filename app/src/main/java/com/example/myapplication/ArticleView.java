@@ -288,7 +288,7 @@ public class ArticleView extends SignedInActivity {
         if (groupIds.isEmpty()) {
             dialog.setMessage(R.string.share_no_groups)
                     .setPositiveButton(R.string.new_group, (prompt, choice) ->
-                            startActivity(new Intent(this, CreateGroupChat.class)));
+                            startActivity(new Intent(this, CloudGroupsActivity.class)));
         } else {
             dialog.setItems(groupNames.toArray(new String[0]), (prompt, choice) ->
                     shareWithGroup(groupIds.get(choice), title, url));

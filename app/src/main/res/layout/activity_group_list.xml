@@ -7,6 +7,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/newGroup"
+        android:visibility="gone"
         style="?attr/materialButtonOutlinedStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -22,6 +23,7 @@
 
     <ListView
         android:id="@+id/groupsList"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -32,6 +34,7 @@
 
     <TextView
         android:id="@+id/groupsEmpty"
+        android:visibility="gone"
         style="@style/Widget.Discuss.Empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
