@@ -90,6 +90,12 @@ public class ScannedArticleActivity extends CloudActivity {
         });
     }
 
+    @Override
+    protected void namesChanged() {
+        if (continuationParts != null) renderContinuations(continuationParts);
+        if (articleText != null) renderNotes();
+    }
+
     /** Beneath stories can be continued by anyone in the group; other tags hide the section. */
     private void renderContinuations(DataSnapshot parts) {
         View section = findViewById(R.id.continuationSection);

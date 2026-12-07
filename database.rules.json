@@ -11,6 +11,13 @@
         }
       }
     },
+    "userNames": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+      }
+    },
     "nearby": {
       "$town": {
         ".read": "auth != null",

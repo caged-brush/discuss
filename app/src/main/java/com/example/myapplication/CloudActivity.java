@@ -21,6 +21,25 @@ import java.util.function.Consumer;
 abstract class CloudActivity extends SignedInActivity {
     private final Map<Query, ValueEventListener> listeners = new LinkedHashMap<>();
 
+    private final Map<String, String> names = new java.util.HashMap<>();
+
+    @Override
+    protected void onCreate(android.os.Bundle state) {
+        super.onCreate(state);
+        if (currentUid == null) return;
+        watch(FirebaseDatabase.getInstance().getReference("userNames"), snapshot -> {
+            names.clear();
+            for (DataSnapshot name : snapshot.getChildren()) {
+                String value = name.getValue(String.class);
+                if (value != null && name.getKey() != null) names.put(name.getKey(), value);
+            }
+            namesChanged();
+        });
+    }
+
+    /** Called when usernames arrive or change, so screens that show authors can redraw. */
+    protected void namesChanged() {}
+
     /** True between onStart and onStop, when listeners are attached. */
     private boolean listening;
 
@@ -93,6 +112,8 @@ abstract class CloudActivity extends SignedInActivity {
     protected String sender(DataSnapshot entry) {
         String uid = entry.child("author").getValue(String.class);
         if (currentUid.equals(uid)) return getString(R.string.message_self);
+        String known = uid == null ? null : names.get(uid);
+        if (known != null) return known;
         return getString(R.string.cloud_member, uid == null ? "?" : uid.substring(0, Math.min(8, uid.length())));
     }
 }

@@ -97,6 +97,11 @@ public class CloudGroupActivity extends CloudActivity {
         });
     }
 
+    @Override
+    protected void namesChanged() {
+        if (chatAdapter != null) renderChat();
+    }
+
     /** One row of the chat: a message, or a scanned article shared into the group. */
     private static final class Shown {
         final DataSnapshot snapshot;
