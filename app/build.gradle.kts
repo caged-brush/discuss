@@ -62,7 +62,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.myapplication"
+        applicationId = "com.suleimanjibril.discuss"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

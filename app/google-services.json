@@ -13,7 +13,12 @@
           "package_name": "com.example.myapplication"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "103421032533-m8v2ch4rl09nh1jbtgfbru8g477d6piu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCyFiVsEbUJipWvtTvrRENJ8Em3IZ-ujV8"
@@ -21,7 +26,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "103421032533-m8v2ch4rl09nh1jbtgfbru8g477d6piu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
@@ -32,7 +42,12 @@
           "package_name": "com.example.myapplication928"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "103421032533-m8v2ch4rl09nh1jbtgfbru8g477d6piu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCyFiVsEbUJipWvtTvrRENJ8Em3IZ-ujV8"
@@ -40,7 +55,41 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "103421032533-m8v2ch4rl09nh1jbtgfbru8g477d6piu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:103421032533:android:630d41831eb3b81c873cdc",
+        "android_client_info": {
+          "package_name": "com.suleimanjibril.discuss"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "103421032533-m8v2ch4rl09nh1jbtgfbru8g477d6piu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCyFiVsEbUJipWvtTvrRENJ8Em3IZ-ujV8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "103421032533-m8v2ch4rl09nh1jbtgfbru8g477d6piu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
