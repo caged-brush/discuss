@@ -67,6 +67,13 @@
     <string name="news_feedback_more">Got it. You’ll see more stories like this.</string>
     <string name="news_feedback_less">Got it. You’ll see fewer stories like this.</string>
     <string name="news_feedback_cleared">Feedback cleared.</string>
+    <string name="rate_article">Rate this article</string>
+    <string name="article_rating_none">Not rated yet. Tap a star to rate.</string>
+    <plurals name="article_rating_summary">
+        <item quantity="one">%1$.1f / 5 · %2$d rating</item>
+        <item quantity="other">%1$.1f / 5 · %2$d ratings</item>
+    </plurals>
+    <string name="article_rated">You rated this article %1$d / 5.</string>
     <string name="article_byline">By %1$s</string>
     <string name="article_actions">Article actions</string>
     <string name="article_removed">Removed from your library.</string>
@@ -259,6 +266,17 @@
     <string name="delete_account_wrong_password">That password is not correct.</string>
     <string name="delete_account_failed">Could not delete the account. Try again.</string>
     <string name="delete_account_done">Your account was deleted.</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="action_save">Save</string>
+    <string name="edit_profile_new_password">New password</string>
+    <string name="edit_profile_new_password_hint">Leave empty to keep your password.</string>
+    <string name="edit_profile_current_password">Current password</string>
+    <string name="edit_profile_current_password_hint">Needed to change your email or password.</string>
+    <string name="edit_profile_current_required">Enter your current password.</string>
+    <string name="edit_profile_username_taken">That username is already taken.</string>
+    <string name="edit_profile_saved">Profile updated.</string>
+    <string name="edit_profile_email_sent">Profile updated. Open the link sent to %1$s to finish changing your email.</string>
+    <string name="edit_profile_failed">Could not update the profile. Try again.</string>
     <string name="map_open">Map</string>
     <string name="map_title">News map</string>
     <string name="map_description">World map. Tap a country or place to read its news.</string>

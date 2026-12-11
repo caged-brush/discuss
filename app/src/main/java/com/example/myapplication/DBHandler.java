@@ -3,6 +3,7 @@ package com.example.myapplication;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
@@ -12,7 +13,7 @@ import java.util.UUID;
 
 public class DBHandler extends SQLiteOpenHelper {
     private static final String DB_NAME = "discuss";
-    private static final int DB_VERSION = 5;
+    private static final int DB_VERSION = 6;
     private static final String BLOCK_EXISTS =
             "EXISTS (SELECT 1 FROM block WHERE (blocker_uid=? AND blocked_uid=%1$s) "
                     + "OR (blocked_uid=? AND blocker_uid=%1$s))";
@@ -106,6 +107,7 @@ public class DBHandler extends SQLiteOpenHelper {
                 ")"
         );
         createMessagesTable(db);
+        createNewsRatingsTable(db);
     }
 
     @Override
@@ -120,6 +122,20 @@ public class DBHandler extends SQLiteOpenHelper {
                     + "REFERENCES messages(message_id) ON DELETE CASCADE");
             createDiscussionIndex(db);
         }
+        if (oldVersion < 6) {
+            createNewsRatingsTable(db);
+        }
+    }
+
+    /** Ratings are keyed by URL so any news article can be rated, saved or not. */
+    private void createNewsRatingsTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS news_ratings ("
+                + "source_url TEXT NOT NULL, "
+                + "user_uid TEXT NOT NULL, "
+                + "rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5), "
+                + "rated_at INTEGER NOT NULL, "
+                + "PRIMARY KEY (source_url, user_uid), "
+                + "FOREIGN KEY (user_uid) REFERENCES users(uid) ON DELETE CASCADE)");
     }
 
     private boolean hasLegacyArticleCatalog(SQLiteDatabase db) {
@@ -334,6 +350,42 @@ public class DBHandler extends SQLiteOpenHelper {
         try (Cursor cursor = getReadableDatabase().rawQuery(
                 "SELECT AVG(value) FROM user_ratings WHERE target_uid=?", new String[]{targetUid})) {
             return cursor.moveToFirst() && !cursor.isNull(0) ? cursor.getDouble(0) : 0;
+        }
+    }
+
+    public void rateArticle(String uid, String url, int rating) {
+        ContentValues values = new ContentValues();
+        values.put("source_url", url);
+        values.put("user_uid", uid);
+        values.put("rating", rating);
+        values.put("rated_at", System.currentTimeMillis());
+        getWritableDatabase().replaceOrThrow("news_ratings", null, values);
+    }
+
+    public int getArticleRating(String uid, String url) {
+        try (Cursor cursor = getReadableDatabase().query("news_ratings", new String[]{"rating"},
+                "source_url=? AND user_uid=?", new String[]{url, uid}, null, null, null)) {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        }
+    }
+
+    /** Returns {average, count} over every account on this device; average is 0 when unrated. */
+    public double[] getArticleRatingSummary(String url) {
+        try (Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT AVG(rating), COUNT(*) FROM news_ratings WHERE source_url=?", new String[]{url})) {
+            if (!cursor.moveToFirst() || cursor.isNull(0)) return new double[]{0, 0};
+            return new double[]{cursor.getDouble(0), cursor.getInt(1)};
+        }
+    }
+
+    /** Returns false when another local account already uses the username. */
+    public boolean updateUsername(String uid, String username) {
+        ContentValues values = new ContentValues();
+        values.put("username", username);
+        try {
+            return getWritableDatabase().update("users", values, "uid=?", new String[]{uid}) == 1;
+        } catch (SQLiteConstraintException duplicate) {
+            return false;
         }
     }
 

@@ -5,18 +5,25 @@ import android.database.Cursor;
 import android.os.Bundle;
 import android.view.View;
 import android.text.InputType;
+import android.util.Patterns;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RatingBar;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.database.FirebaseDatabase;
 
 import java.util.List;
@@ -71,6 +78,9 @@ public class ProfileActivity extends SignedInActivity {
         View deleteButton = findViewById(R.id.deleteAccount);
         deleteButton.setVisibility(profileTab ? View.VISIBLE : View.GONE);
         deleteButton.setOnClickListener(view -> confirmDeleteAccount());
+        View editButton = findViewById(R.id.editProfile);
+        editButton.setVisibility(profileTab ? View.VISIBLE : View.GONE);
+        editButton.setOnClickListener(view -> showEditProfile());
         rateButton.setOnClickListener(view -> showRatingDialog());
         blockButton.setOnClickListener(view -> confirmBlockChange());
     }
@@ -153,6 +163,105 @@ public class ProfileActivity extends SignedInActivity {
                 })
                 .setNegativeButton(getString(R.string.action_cancel), null)
                 .show();
+    }
+
+    private void showEditProfile() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.getEmail() == null) return;
+        View form = getLayoutInflater().inflate(R.layout.dialog_edit_profile, null);
+        EditText name = form.findViewById(R.id.editUsername);
+        EditText email = form.findViewById(R.id.editEmail);
+        name.setText(username);
+        email.setText(user.getEmail());
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.edit_profile)
+                .setView(form)
+                .setPositiveButton(R.string.action_save, null)
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+        // Keep the dialog open on errors: replace the default dismiss-on-click.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> saveProfile(dialog, form, user));
+    }
+
+    private void saveProfile(AlertDialog dialog, View form, FirebaseUser user) {
+        TextInputLayout nameField = form.findViewById(R.id.editUsernameField);
+        TextInputLayout emailField = form.findViewById(R.id.editEmailField);
+        TextInputLayout newPasswordField = form.findViewById(R.id.editNewPasswordField);
+        TextInputLayout currentField = form.findViewById(R.id.editCurrentPasswordField);
+        for (TextInputLayout field : new TextInputLayout[]{nameField, emailField, newPasswordField, currentField}) {
+            field.setError(null);
+        }
+        String newName = text(form, R.id.editUsername).trim();
+        String newEmail = text(form, R.id.editEmail).trim();
+        String newPassword = text(form, R.id.editNewPassword);
+        String currentPassword = text(form, R.id.editCurrentPassword);
+        boolean emailChanged = !newEmail.equalsIgnoreCase(user.getEmail());
+
+        if (newName.isEmpty()) {
+            nameField.setError(getString(R.string.username_required));
+            return;
+        }
+        if (emailChanged && !Patterns.EMAIL_ADDRESS.matcher(newEmail).matches()) {
+            emailField.setError(getString(R.string.invalid_email));
+            return;
+        }
+        if (!newPassword.isEmpty()) {
+            List<String> missing = Signup.missingPasswordRequirements(this, newPassword);
+            if (!missing.isEmpty()) {
+                newPasswordField.setError(getString(R.string.signup_password_missing, String.join(", ", missing)));
+                return;
+            }
+        }
+        boolean needsPassword = emailChanged || !newPassword.isEmpty();
+        if (needsPassword && currentPassword.isEmpty()) {
+            currentField.setError(getString(R.string.edit_profile_current_required));
+            return;
+        }
+        if (!newName.equals(username)) {
+            if (!db.updateUsername(currentUid, newName)) {
+                nameField.setError(getString(R.string.edit_profile_username_taken));
+                return;
+            }
+            username = newName;
+            user.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(newName).build());
+        }
+        if (!needsPassword) {
+            finishProfileEdit(dialog, getString(R.string.edit_profile_saved));
+            return;
+        }
+
+        AuthCredential credential = EmailAuthProvider.getCredential(user.getEmail(), currentPassword);
+        user.reauthenticate(credential).addOnCompleteListener(this, auth -> {
+            if (!auth.isSuccessful()) {
+                currentField.setError(getString(R.string.delete_account_wrong_password));
+                return;
+            }
+            Task<Void> passwordChange = newPassword.isEmpty() ? Tasks.forResult(null) : user.updatePassword(newPassword);
+            passwordChange.continueWithTask(changed -> {
+                if (!changed.isSuccessful()) throw changed.getException();
+                // Firebase changes the address only after the user opens the link sent to it.
+                return emailChanged ? user.verifyBeforeUpdateEmail(newEmail) : Tasks.forResult(null);
+            }).addOnCompleteListener(this, done -> {
+                if (!done.isSuccessful()) {
+                    showMessage(getString(R.string.edit_profile_failed));
+                    return;
+                }
+                finishProfileEdit(dialog, emailChanged
+                        ? getString(R.string.edit_profile_email_sent, newEmail)
+                        : getString(R.string.edit_profile_saved));
+            });
+        });
+    }
+
+    private void finishProfileEdit(AlertDialog dialog, String message) {
+        dialog.dismiss();
+        showMessage(message);
+        recreate();
+    }
+
+    private static String text(View form, int id) {
+        CharSequence value = ((EditText) form.findViewById(id)).getText();
+        return value == null ? "" : value.toString();
     }
 
     private void confirmDeleteAccount() {

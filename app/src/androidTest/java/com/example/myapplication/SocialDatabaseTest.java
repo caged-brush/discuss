@@ -48,6 +48,26 @@ public class SocialDatabaseTest {
     }
 
     @Test
+    public void usernamesStayUniqueAndArticleRatingsAverage() {
+        assertFalse(db.updateUsername(ALICE, "bob"));
+        assertTrue(db.updateUsername(ALICE, "Alicia"));
+        assertEquals(ALICE, db.findUserUid("alicia"));
+
+        assertEquals(0, db.getArticleRating(ALICE, URL));
+        assertEquals(0, db.getArticleRatingSummary(URL)[1], 0);
+        db.rateArticle(ALICE, URL, 4);
+        db.rateArticle(BOB, URL, 2);
+        db.rateArticle(ALICE, URL, 5);
+        assertEquals(5, db.getArticleRating(ALICE, URL));
+        double[] summary = db.getArticleRatingSummary(URL);
+        assertEquals(3.5, summary[0], 0.001);
+        assertEquals(2, summary[1], 0);
+
+        db.deleteUser(BOB);
+        assertEquals(1, db.getArticleRatingSummary(URL)[1], 0);
+    }
+
+    @Test
     public void contactsAreScopedAndRatingsUpdate() {
         assertEquals(BOB, db.findUserUid("bOB"));
         assertEquals(CAROL, db.findUserUid(CAROL));
@@ -223,7 +243,7 @@ public class SocialDatabaseTest {
         db.close();
 
         db = new DBHandler(context, databaseName);
-        assertEquals(5, db.getReadableDatabase().getVersion());
+        assertEquals(6, db.getReadableDatabase().getVersion());
         assertEquals(1, count(db.getDiscussionArticle("legacy-group", ALICE, 1)));
         db.sendDiscussionReply("legacy-group", ALICE, 1, "First reply");
         assertEquals(1, count(db.getMessages("legacy-group", ALICE)));
@@ -246,7 +266,7 @@ public class SocialDatabaseTest {
         db.close();
 
         db = new DBHandler(context, databaseName);
-        assertEquals(5, db.getReadableDatabase().getVersion());
+        assertEquals(6, db.getReadableDatabase().getVersion());
         assertEquals(BOB, db.findUserUid("Bob"));
         assertEquals(1, count(db.getContacts(ALICE)));
         assertEquals(4.0, db.getAverageRating(BOB), 0);
@@ -284,7 +304,7 @@ public class SocialDatabaseTest {
 
         db = new DBHandler(context, databaseName);
         sqlite = db.getReadableDatabase();
-        assertEquals(5, sqlite.getVersion());
+        assertEquals(6, sqlite.getVersion());
         assertEquals(0, count(sqlite.rawQuery("PRAGMA foreign_key_check", null)));
         assertEquals(1, count(sqlite.rawQuery("SELECT * FROM saved_articles JOIN legacy_articles USING(article_id)", null)));
         assertEquals(1, count(sqlite.rawQuery("SELECT * FROM legacy_article_ratings", null)));

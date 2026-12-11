@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.RatingBar;
 import android.widget.TextView;
 
 import androidx.appcompat.widget.TooltipCompat;
@@ -187,6 +188,26 @@ public class ArticleView extends SignedInActivity {
             snackbar(getString(value > 0 ? R.string.news_feedback_more
                     : value < 0 ? R.string.news_feedback_less : R.string.news_feedback_cleared)).show();
         });
+
+        RatingBar rating = findViewById(R.id.articleRating);
+        rating.setRating(db.getArticleRating(currentUid, url));
+        showRatingSummary(url);
+        rating.setOnRatingBarChangeListener((bar, value, fromUser) -> {
+            if (!fromUser) return;
+            int stars = Math.max(1, Math.round(value));
+            bar.setRating(stars);
+            db.rateArticle(currentUid, url, stars);
+            showRatingSummary(url);
+            snackbar(getString(R.string.article_rated, stars)).show();
+        });
+    }
+
+    private void showRatingSummary(String url) {
+        double[] summary = db.getArticleRatingSummary(url);
+        int count = (int) summary[1];
+        TextView text = findViewById(R.id.articleRatingSummary);
+        text.setText(count == 0 ? getString(R.string.article_rating_none)
+                : getResources().getQuantityString(R.plurals.article_rating_summary, count, summary[0], count));
     }
 
     private void showSaved(MaterialButton save, boolean saved) {

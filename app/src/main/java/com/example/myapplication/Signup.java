@@ -1,6 +1,7 @@
 
 package com.example.myapplication;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -84,7 +85,7 @@ public class Signup extends AppCompatActivity {
             return;
         }
 
-        List<String> missing = missingPasswordRequirements(password);
+        List<String> missing = missingPasswordRequirements(this, password);
         if (!missing.isEmpty()) {
             passwordField.setError(getString(R.string.signup_password_missing, String.join(", ", missing)));
             passwordT.requestFocus();
@@ -159,15 +160,15 @@ public class Signup extends AppCompatActivity {
                 });
     }
 
-    private List<String> missingPasswordRequirements(String password) {
+    static List<String> missingPasswordRequirements(Context context, String password) {
         List<String> missing = new ArrayList<>();
         if (password.codePointCount(0, password.length()) < MIN_PASSWORD_LENGTH) {
-            missing.add(getString(R.string.signup_password_length, MIN_PASSWORD_LENGTH));
+            missing.add(context.getString(R.string.signup_password_length, MIN_PASSWORD_LENGTH));
         }
-        if (!UPPERCASE.matcher(password).find()) missing.add(getString(R.string.signup_password_uppercase));
-        if (!LOWERCASE.matcher(password).find()) missing.add(getString(R.string.signup_password_lowercase));
-        if (!DIGIT.matcher(password).find()) missing.add(getString(R.string.signup_password_digit));
-        if (!SYMBOL.matcher(password).find()) missing.add(getString(R.string.signup_password_symbol));
+        if (!UPPERCASE.matcher(password).find()) missing.add(context.getString(R.string.signup_password_uppercase));
+        if (!LOWERCASE.matcher(password).find()) missing.add(context.getString(R.string.signup_password_lowercase));
+        if (!DIGIT.matcher(password).find()) missing.add(context.getString(R.string.signup_password_digit));
+        if (!SYMBOL.matcher(password).find()) missing.add(context.getString(R.string.signup_password_symbol));
         return missing;
     }
 
